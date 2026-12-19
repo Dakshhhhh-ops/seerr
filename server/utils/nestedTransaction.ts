@@ -7,6 +7,6 @@ export const withNestedTransaction = <T>(
   manager: EntityManager,
   run: (manager: EntityManager) => Promise<T>
 ): Promise<T> =>
-  manager.connection.options.type === 'sqlite'
+  manager.connection.options.type === 'better-sqlite3'
     ? run(manager)
     : manager.transaction(run);

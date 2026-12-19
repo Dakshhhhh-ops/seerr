@@ -764,7 +764,7 @@ router.post(
       // taken from auth.ts
       const admin = await userRepository.findOneOrFail({
         where: { id: 1 },
-        select: ['id', 'jellyfinDeviceId', 'jellyfinUserId'],
+        select: { id: true, jellyfinDeviceId: true, jellyfinUserId: true },
         order: { id: 'ASC' },
       });
 
@@ -798,7 +798,7 @@ router.post(
         const jellyfinUser = jellyfinUsersById.get(jellyfinUserId);
 
         const user = await userRepository.findOne({
-          select: ['id', 'jellyfinUserId'],
+          select: { id: true, jellyfinUserId: true },
           where: { jellyfinUserId: jellyfinUserId },
         });
 
@@ -984,7 +984,7 @@ router.get<{ id: string }, WatchlistResponse>(
 
     const user = await getRepository(User).findOneOrFail({
       where: { id: Number(req.params.id) },
-      select: ['id', 'plexToken'],
+      select: { id: true, plexToken: true },
     });
 
     if (user) {

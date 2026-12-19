@@ -23,6 +23,7 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
+  VirtualColumn,
 } from 'typeorm';
 import Issue from './Issue';
 import { MediaRequest } from './MediaRequest';
@@ -114,8 +115,10 @@ export class User {
   @Column({ type: 'varchar', nullable: true })
   public avatarVersion?: string | null;
 
-  // TODO(typeorm-v1): `@RelationCount` was removed — use `@VirtualColumn` with a sub-query instead
-  @RelationCount((user: User) => user.requests)
+  @VirtualColumn('integer', {
+    query: (alias) =>
+      `SELECT COUNT(*) FROM "media_request" WHERE "requestedById" = ${alias}."id"`,
+  })
   public requestCount: number;
 
   @OneToMany(() => MediaRequest, (request) => request.requestedBy)

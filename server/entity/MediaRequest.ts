@@ -29,6 +29,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
+  VirtualColumn,
 } from 'typeorm';
 import Media from './Media';
 import SeasonRequest from './SeasonRequest';
@@ -557,8 +558,10 @@ export class MediaRequest {
   @Column({ type: 'varchar' })
   public type: MediaType;
 
-  // TODO(typeorm-v1): `@RelationCount` was removed — use `@VirtualColumn` with a sub-query instead
-  @RelationCount((request: MediaRequest) => request.seasons)
+  @VirtualColumn('integer', {
+    query: (alias) =>
+      `SELECT COUNT(*) FROM "season_request" WHERE "requestId" = ${alias}."id"`,
+  })
   public seasonCount: number;
 
   @OneToMany(() => SeasonRequest, (season) => season.request, {
