@@ -22,7 +22,6 @@ import {
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
-  RelationCount,
   UpdateDateColumn,
 } from 'typeorm';
 import Issue from './Issue';
@@ -115,6 +114,7 @@ export class User {
   @Column({ type: 'varchar', nullable: true })
   public avatarVersion?: string | null;
 
+  // TODO(typeorm-v1): `@RelationCount` was removed — use `@VirtualColumn` with a sub-query instead
   @RelationCount((user: User) => user.requests)
   public requestCount: number;
 

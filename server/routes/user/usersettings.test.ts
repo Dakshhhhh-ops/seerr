@@ -184,7 +184,10 @@ describe('POST /user/:id/settings/main', () => {
 describe('POST /user/:id/settings/password', () => {
   async function passwordUnchanged(userId: number) {
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: {
+        id: true,
+        password: true,
+      },
       where: { id: userId },
     });
     return user.passwordMatch('test1234');
@@ -226,7 +229,10 @@ describe('POST /user/:id/settings/password', () => {
     assert.strictEqual(demote.status, 403);
     assert.strictEqual(reset.status, 403);
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: {
+        id: true,
+        password: true,
+      },
       where: { id: otherAdmin.id },
     });
     assert.ok(!user.password);
@@ -246,7 +252,10 @@ describe('POST /user/:id/settings/password', () => {
     assert.strictEqual(demote.status, 200);
     assert.strictEqual(reset.status, 204);
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: {
+        id: true,
+        password: true,
+      },
       where: { id: otherAdmin.id },
     });
     assert.ok(await user.passwordMatch('reset12345'));

@@ -311,7 +311,11 @@ settingsRoutes.post('/jellyfin', async (req, res, next) => {
   try {
     const admin = await userRepository.findOneOrFail({
       where: { id: 1 },
-      select: ['id', 'jellyfinUserId', 'jellyfinDeviceId'],
+      select: {
+        id: true,
+        jellyfinUserId: true,
+        jellyfinDeviceId: true,
+      },
       order: { id: 'ASC' },
     });
 
@@ -395,7 +399,11 @@ settingsRoutes.post('/jellyfin/library/sync', async (_req, res, next) => {
 
   const userRepository = getRepository(User);
   const admin = await userRepository.findOneOrFail({
-    select: ['id', 'jellyfinDeviceId', 'jellyfinUserId'],
+    select: {
+      id: true,
+      jellyfinDeviceId: true,
+      jellyfinUserId: true,
+    },
     where: { id: 1 },
     order: { id: 'ASC' },
   });
@@ -459,7 +467,11 @@ settingsRoutes.get('/jellyfin/users', async (req, res) => {
 
   const userRepository = getRepository(User);
   const admin = await userRepository.findOneOrFail({
-    select: ['id', 'jellyfinDeviceId', 'jellyfinUserId'],
+    select: {
+      id: true,
+      jellyfinDeviceId: true,
+      jellyfinUserId: true,
+    },
     where: { id: 1 },
     order: { id: 'ASC' },
   });

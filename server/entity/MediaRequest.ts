@@ -28,7 +28,6 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
-  RelationCount,
   UpdateDateColumn,
 } from 'typeorm';
 import Media from './Media';
@@ -176,7 +175,9 @@ export class MediaRequest {
         tmdbId: requestBody.mediaId,
         mediaType: requestBody.mediaType,
       },
-      relations: ['requests'],
+      relations: {
+        requests: true,
+      },
     });
 
     if (!media) {
@@ -556,6 +557,7 @@ export class MediaRequest {
   @Column({ type: 'varchar' })
   public type: MediaType;
 
+  // TODO(typeorm-v1): `@RelationCount` was removed — use `@VirtualColumn` with a sub-query instead
   @RelationCount((request: MediaRequest) => request.seasons)
   public seasonCount: number;
 
