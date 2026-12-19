@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import JellyfinAPI from '@server/api/jellyfin';
+import PlexTvAPI from '@server/api/plextv';
 import { MediaServerType } from '@server/constants/server';
 import { UserType } from '@server/constants/user';
 import { getRepository } from '@server/datasource';
@@ -32,6 +33,34 @@ const authenticateQCMock = mock.method(
   JellyfinAPI.prototype,
   'authenticateQuickConnect',
   async () => ({ ...defaultAuthenticateResponse })
+);
+
+const loginMock = mock.method(JellyfinAPI.prototype, 'login', async () => ({
+  ...defaultAuthenticateResponse,
+}));
+
+const getPlexUserMock = mock.method(
+  PlexTvAPI.prototype,
+  'getUser',
+  async () => ({
+    id: 98765,
+    uuid: 'plex-user-001',
+    email: 'demo@seerr.dev',
+    joined_at: '2024-01-01T00:00:00Z',
+    username: 'plexuser',
+    title: 'Plex User',
+    thumb: '',
+    hasPassword: true,
+    authToken: 'plex-auth-token',
+    subscription: {
+      active: true,
+      status: 'Active',
+      plan: 'Plex Pass',
+      features: [],
+    },
+    roles: { roles: [] },
+    entitlements: [],
+  })
 );
 
 let app: Express;
@@ -90,6 +119,107 @@ async function loginAs(email: string, password: string) {
   assert.strictEqual(res.status, 200);
   return { agent, userId: res.body.id as number };
 }
+
+describe('GET /user/:id/settings/password', () => {
+  it('reports whether the user has a password', async () => {
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+
+    const res = await agent.get(`/user/${userId}/settings/password`);
+
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(res.body, { hasPassword: true });
+  });
+});
+
+describe('POST /user/:id/settings/linked-accounts/plex', () => {
+  beforeEach(() => {
+    getPlexUserMock.mock.resetCalls();
+    getPlexUserMock.mock.mockImplementation(async () => ({
+      id: 98765,
+      uuid: 'plex-user-001',
+      email: 'demo@seerr.dev',
+      joined_at: '2024-01-01T00:00:00Z',
+      username: 'plexuser',
+      title: 'Plex User',
+      thumb: '',
+      hasPassword: true,
+      authToken: 'plex-auth-token',
+      subscription: {
+        active: true,
+        status: 'Active',
+        plan: 'Plex Pass',
+        features: [],
+      },
+      roles: { roles: [] },
+      entitlements: [],
+    }));
+    getSettings().main.mediaServerType = MediaServerType.PLEX;
+  });
+
+  it('rejects an already linked Plex account', async () => {
+    const { otherAdmin } = await seedManagerAndAdmin();
+    otherAdmin.plexId = 98765;
+    await getRepository(User).save(otherAdmin);
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/plex`)
+      .send({ authToken: 'plex-token' });
+
+    assert.strictEqual(res.status, 422);
+    assert.strictEqual(
+      res.body.message,
+      'This Plex account is already linked to a Seerr user'
+    );
+    assert.strictEqual(getPlexUserMock.mock.callCount(), 1);
+  });
+});
+
+describe('POST /user/:id/settings/linked-accounts/jellyfin', () => {
+  beforeEach(() => {
+    loginMock.mock.resetCalls();
+    loginMock.mock.mockImplementation(async () => ({
+      ...defaultAuthenticateResponse,
+    }));
+    configureJellyfin();
+  });
+
+  it('rejects an already linked Jellyfin username', async () => {
+    const { otherAdmin } = await seedManagerAndAdmin();
+    otherAdmin.jellyfinUsername = 'linkeduser';
+    await getRepository(User).save(otherAdmin);
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/jellyfin`)
+      .send({ username: 'linkeduser', password: 'password' });
+
+    assert.strictEqual(res.status, 422);
+    assert.strictEqual(
+      res.body.message,
+      'The specified account is already linked to a Seerr user'
+    );
+    assert.strictEqual(loginMock.mock.callCount(), 0);
+  });
+
+  it('rejects an already linked Jellyfin user id', async () => {
+    const { otherAdmin } = await seedManagerAndAdmin();
+    otherAdmin.jellyfinUserId = 'jf-link-user-001';
+    await getRepository(User).save(otherAdmin);
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/jellyfin`)
+      .send({ username: 'new-jellyfin-user', password: 'password' });
+
+    assert.strictEqual(res.status, 422);
+    assert.strictEqual(
+      res.body.message,
+      'The specified account is already linked to a Seerr user'
+    );
+    assert.strictEqual(loginMock.mock.callCount(), 1);
+  });
+});
 
 describe('POST /user/:id/settings/linked-accounts/jellyfin/quickconnect', () => {
   beforeEach(() => {
