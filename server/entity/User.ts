@@ -22,12 +22,11 @@ import {
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
-  RelationCount,
   UpdateDateColumn,
+  VirtualColumn,
 } from 'typeorm';
 import Issue from './Issue';
 import { MediaRequest } from './MediaRequest';
-import SeasonRequest from './SeasonRequest';
 import { UserPushSubscription } from './UserPushSubscription';
 import { UserSettings } from './UserSettings';
 
@@ -115,7 +114,10 @@ export class User {
   @Column({ type: 'varchar', nullable: true })
   public avatarVersion?: string | null;
 
-  @RelationCount((user: User) => user.requests)
+  @VirtualColumn({
+    query: (alias) =>
+      `SELECT COUNT(*) FROM "media_request" WHERE "requestedById" = ${alias}."id"`,
+  })
   public requestCount: number;
 
   @OneToMany(() => MediaRequest, (request) => request.requestedBy)
@@ -352,13 +354,6 @@ export class User {
             .andWhere('request.ignoreQuota = :ignoreQuota', {
               ignoreQuota: false,
             })
-            .addSelect((subQuery) => {
-              return subQuery
-                .select('COUNT(season.id)', 'seasonCount')
-                .from(SeasonRequest, 'season')
-                .leftJoin('season.request', 'parentRequest')
-                .where('parentRequest.id = request.id');
-            }, 'seasonCount')
             .getMany()
         ).reduce((sum: number, req: MediaRequest) => sum + req.seasonCount, 0)
       : 0;

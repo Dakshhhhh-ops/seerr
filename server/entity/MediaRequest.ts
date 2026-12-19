@@ -28,8 +28,8 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
-  RelationCount,
   UpdateDateColumn,
+  VirtualColumn,
 } from 'typeorm';
 import Media from './Media';
 import SeasonRequest from './SeasonRequest';
@@ -176,7 +176,7 @@ export class MediaRequest {
         tmdbId: requestBody.mediaId,
         mediaType: requestBody.mediaType,
       },
-      relations: ['requests'],
+      relations: { requests: true },
     });
 
     if (!media) {
@@ -556,7 +556,10 @@ export class MediaRequest {
   @Column({ type: 'varchar' })
   public type: MediaType;
 
-  @RelationCount((request: MediaRequest) => request.seasons)
+  @VirtualColumn({
+    query: (alias) =>
+      `SELECT COUNT(*) FROM "season_request" WHERE "requestId" = ${alias}."id"`,
+  })
   public seasonCount: number;
 
   @OneToMany(() => SeasonRequest, (season) => season.request, {
