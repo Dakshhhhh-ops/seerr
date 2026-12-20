@@ -37,7 +37,11 @@ class PGPEncryptor extends Transform {
   };
 
   // Actually do stuff
-  _flush = async (callback: TransformCallback): Promise<void> => {
+  _flush = (callback: TransformCallback): void => {
+    void this._flushAsync(callback);
+  };
+
+  private _flushAsync = async (callback: TransformCallback): Promise<void> => {
     const message = Buffer.concat(this._messageChunks, this._messageLength);
 
     try {
