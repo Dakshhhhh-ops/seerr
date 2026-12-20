@@ -472,7 +472,7 @@ class JellyfinScanner
       const userRepository = getRepository(User);
       const admin = await userRepository.findOne({
         where: { id: 1 },
-        select: ['id', 'jellyfinUserId', 'jellyfinDeviceId'],
+        select: { id: true, jellyfinUserId: true, jellyfinDeviceId: true },
         order: { id: 'ASC' },
       });
 

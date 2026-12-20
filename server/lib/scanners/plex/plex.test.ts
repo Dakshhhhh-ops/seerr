@@ -348,7 +348,7 @@ function enableSonarr4k(): void {
 async function assertSeasonsAvailable(tmdbId: number, count: number) {
   const updated = await getRepository(Media).findOneOrFail({
     where: { tmdbId, mediaType: MediaType.TV },
-    relations: ['seasons'],
+    relations: { seasons: true },
   });
 
   assert.strictEqual(updated.seasons.length, count);
@@ -722,7 +722,7 @@ describe('Plex Scanner', () => {
 
       const scanned = await getRepository(Media).findOneOrFail({
         where: { tmdbId, mediaType: MediaType.TV },
-        relations: ['seasons'],
+        relations: { seasons: true },
       });
 
       assert.deepStrictEqual(
