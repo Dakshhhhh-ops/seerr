@@ -16,11 +16,14 @@ discoverSettingRoutes.post('/', async (req, res) => {
 
   for (let x = 0; x < sliders.length; x++) {
     const slider = sliders[x];
-    const existingSlider = await sliderRepository.findOne({
-      where: {
-        id: slider.id,
-      },
-    });
+    const existingSlider =
+      slider.id === undefined
+        ? undefined
+        : await sliderRepository.findOne({
+            where: {
+              id: slider.id,
+            },
+          });
 
     if (existingSlider && slider.id) {
       existingSlider.enabled = slider.enabled;
