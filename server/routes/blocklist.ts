@@ -28,6 +28,14 @@ const blocklistGet = z.object({
   filter: z.enum(['all', 'manual', 'blocklistedTags']).optional(),
 });
 
+function isSqliteConstraintError(error: QueryFailedError): boolean {
+  const driverError = error.driverError as { errno?: number; code?: string };
+  return (
+    driverError.errno === 19 ||
+    driverError.code?.startsWith('SQLITE_CONSTRAINT') === true
+  );
+}
+
 blocklistRoutes.get(
   '/',
   isAuthenticated([Permission.MANAGE_BLOCKLIST, Permission.VIEW_BLOCKLIST], {
@@ -142,17 +150,16 @@ blocklistRoutes.post(
       }
 
       if (error instanceof QueryFailedError) {
-        switch (error.driverError.errno) {
-          case 19:
-            return next({ status: 412, message: 'Item already blocklisted' });
-          default:
-            logger.warn('Something wrong with data blocklist', {
-              tmdbId: req.body.tmdbId,
-              mediaType: req.body.mediaType,
-              label: 'Blocklist',
-            });
-            return next({ status: 409, message: 'Something wrong' });
+        if (isSqliteConstraintError(error)) {
+          return next({ status: 412, message: 'Item already blocklisted' });
         }
+
+        logger.warn('Something wrong with data blocklist', {
+          tmdbId: req.body.tmdbId,
+          mediaType: req.body.mediaType,
+          label: 'Blocklist',
+        });
+        return next({ status: 409, message: 'Something wrong' });
       }
 
       return next({ status: 500, message: error.message });
@@ -216,7 +223,7 @@ blocklistRoutes.post(
             } catch (error) {
               if (
                 !(error instanceof QueryFailedError) ||
-                error.driverError.errno !== 19
+                !isSqliteConstraintError(error)
               ) {
                 throw error;
               }
