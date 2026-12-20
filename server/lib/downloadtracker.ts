@@ -60,8 +60,18 @@ class DownloadTracker {
   }
 
   public updateDownloads() {
-    this.updateRadarrDownloads();
-    this.updateSonarrDownloads();
+    this.updateRadarrDownloads().catch((e) => {
+      logger.error('Unable to update Radarr downloads', {
+        label: 'Download Tracker',
+        message: e.message,
+      });
+    });
+    this.updateSonarrDownloads().catch((e) => {
+      logger.error('Unable to update Sonarr downloads', {
+        label: 'Download Tracker',
+        message: e.message,
+      });
+    });
   }
 
   private async updateRadarrDownloads() {
@@ -139,7 +149,12 @@ class DownloadTracker {
           });
         }
       })
-    );
+    ).catch((e) => {
+      logger.error('Unable to update Radarr download queues', {
+        label: 'Download Tracker',
+        message: e.message,
+      });
+    });
   }
 
   private async updateSonarrDownloads() {
@@ -218,7 +233,12 @@ class DownloadTracker {
           });
         }
       })
-    );
+    ).catch((e) => {
+      logger.error('Unable to update Sonarr download queues', {
+        label: 'Download Tracker',
+        message: e.message,
+      });
+    });
   }
 }
 
