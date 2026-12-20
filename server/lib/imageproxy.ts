@@ -71,7 +71,11 @@ class ImageProxy {
     try {
       const files = await promises.readdir(cacheDirectory);
 
-      for (const file of files) {
+      const filesIterator = files[Symbol.iterator]();
+      let nextFile = filesIterator.next();
+
+      while (!nextFile.done) {
+        const file = nextFile.value;
         const filePath = path.join(cacheDirectory, file);
         const stat = await promises.lstat(filePath);
 
@@ -92,6 +96,8 @@ class ImageProxy {
             }
           }
         }
+
+        nextFile = filesIterator.next();
       }
     } catch (e) {
       if (e.code === 'ENOENT') {
@@ -223,7 +229,12 @@ class ImageProxy {
 
     // If the image is stale, we will revalidate it in the background.
     if (imageResponse.meta.isStale) {
-      this.set(path, cacheKey);
+      this.set(path, cacheKey).catch((e) => {
+        logger.error('Failed to revalidate cached image', {
+          label: 'Image Cache',
+          message: e.message,
+        });
+      });
     }
 
     return imageResponse;
@@ -277,7 +288,8 @@ class ImageProxy {
       const files = await promises.readdir(directory);
       const now = Date.now();
 
-      for (const file of files) {
+      if (files.length > 0) {
+        const file = files[0];
         const [maxAgeSt, expireAtSt, etag, extension] = file.split('.');
         const buffer = await promises.readFile(join(directory, file));
         const expireAt = Number(expireAtSt);
