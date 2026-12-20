@@ -293,7 +293,12 @@ settingsRoutes.post('/plex/sync', (req, res) => {
   if (req.body.cancel) {
     plexFullScanner.cancel();
   } else if (req.body.start) {
-    plexFullScanner.run();
+    plexFullScanner.run().catch((e) => {
+      logger.error('Failed to run Plex Full Library Scan', {
+        label: 'Plex Full Library Scan',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(plexFullScanner.status());
 });
@@ -489,7 +494,12 @@ settingsRoutes.post('/jellyfin/sync', (req, res) => {
   if (req.body.cancel) {
     jellyfinFullScanner.cancel();
   } else if (req.body.start) {
-    jellyfinFullScanner.run();
+    jellyfinFullScanner.run().catch((e) => {
+      logger.error('Failed to run Jellyfin Full Library Scan', {
+        label: 'Jellyfin Full Library Scan',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(jellyfinFullScanner.status());
 });
