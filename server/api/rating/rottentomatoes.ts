@@ -66,9 +66,14 @@ const similarity = (a: string, b: string): number =>
 // Gets the best similarity score between the searched title and all alternate
 // titles of the search result. Non-main titles are penalized.
 const t_score = ({ title, titles, aka }: RTAlgoliaHit, s: string): number => {
-  const f = (t: string, i: number) =>
-    similarity(norm(t), norm(s)) * (i ? ALTERNATE_TITLE_FACTOR : 1);
-  return Math.max(...[title].concat(aka || [], titles || []).map(f));
+  return Math.max(
+    ...[title]
+      .concat(aka || [], titles || [])
+      .map(
+        (t, i) =>
+          similarity(norm(t), norm(s)) * (i ? ALTERNATE_TITLE_FACTOR : 1)
+      )
+  );
 };
 
 // Year difference to score: 0 -> 1.0, 1 -> 0.6, 2 -> 0.2, 3+ -> 0.0
