@@ -393,6 +393,10 @@ userSettingsRoutes.post<{ username: string; password: string }>(
         .json({ message: 'Jellyfin/Emby login is disabled' });
     }
 
+    if (!req.body.username) {
+      return res.status(400).json({ message: 'Username is required' });
+    }
+
     // Do not allow linking of an already linked account
     if (
       await userRepository.exists({

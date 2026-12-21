@@ -184,6 +184,18 @@ describe('POST /user/:id/settings/linked-accounts/jellyfin', () => {
     configureJellyfin();
   });
 
+  it('rejects a missing username', async () => {
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/jellyfin`)
+      .send({ password: 'password' });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Username is required');
+    assert.strictEqual(loginMock.mock.callCount(), 0);
+  });
+
   it('rejects an already linked Jellyfin username', async () => {
     const { otherAdmin } = await seedManagerAndAdmin();
     otherAdmin.jellyfinUsername = 'linkeduser';
