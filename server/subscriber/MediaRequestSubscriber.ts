@@ -181,6 +181,21 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     }
   }
 
+  private notifyFailedRequest(entity: MediaRequest, media: Media): void {
+    MediaRequest.sendNotification(
+      entity,
+      media,
+      Notification.MEDIA_FAILED
+    ).catch((e) => {
+      logger.error('Something went wrong sending media notification(s)', {
+        label: 'Notifications',
+        errorMessage: e.message,
+        requestId: entity.id,
+        mediaId: entity.media.id,
+      });
+    });
+  }
+
   // Only a stale explicit serverId fails; no default with no override is a supported setup.
   private async handleUnresolvedServer(
     entity: MediaRequest,
@@ -256,7 +271,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     if (entity.status !== MediaRequestStatus.FAILED) {
       entity.status = MediaRequestStatus.FAILED;
       await manager.getRepository(MediaRequest).save(entity);
-      MediaRequest.sendNotification(entity, media, Notification.MEDIA_FAILED);
+      this.notifyFailedRequest(entity, media);
     }
     return false;
   }
@@ -514,11 +529,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
               }
             );
 
-            MediaRequest.sendNotification(
-              entity,
-              media,
-              Notification.MEDIA_FAILED
-            );
+            this.notifyFailedRequest(entity, media);
           })
           .finally(() => {
             radarr.clearCache({
@@ -554,11 +565,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
             }
           );
 
-          MediaRequest.sendNotification(
-            entity,
-            media,
-            Notification.MEDIA_FAILED
-          );
+          this.notifyFailedRequest(entity, media);
         }
       }
     }
@@ -867,11 +874,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
               }
             );
 
-            MediaRequest.sendNotification(
-              entity,
-              media,
-              Notification.MEDIA_FAILED
-            );
+            this.notifyFailedRequest(entity, media);
           })
           .finally(() => {
             sonarr.clearCache({
@@ -908,11 +911,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
             }
           );
 
-          MediaRequest.sendNotification(
-            entity,
-            media,
-            Notification.MEDIA_FAILED
-          );
+          this.notifyFailedRequest(entity, media);
         }
       }
     }
