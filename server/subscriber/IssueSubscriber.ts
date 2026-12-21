@@ -106,31 +106,53 @@ export class IssueSubscriber implements EntitySubscriberInterface<Issue> {
     if (!event.entity) {
       return;
     }
+    const entity = event.entity;
 
-    this.sendIssueNotification(event.entity, Notification.ISSUE_CREATED);
+    this.sendIssueNotification(entity, Notification.ISSUE_CREATED).catch(
+      (e) => {
+        logger.error('Something went wrong in issue created subscriber', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      }
+    );
   }
 
   public beforeUpdate(event: UpdateEvent<Issue>): void {
     if (!event.entity) {
       return;
     }
+    const entity = event.entity;
 
     if (
-      event.entity.status === IssueStatus.RESOLVED &&
-      event.databaseEntity.status !== IssueStatus.RESOLVED
+      entity.status === IssueStatus.RESOLVED &&
+      event.databaseEntity?.status !== IssueStatus.RESOLVED
     ) {
       this.sendIssueNotification(
-        event.entity as Issue,
+        entity as Issue,
         Notification.ISSUE_RESOLVED
-      );
+      ).catch((e) => {
+        logger.error('Something went wrong in issue resolved subscriber', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      });
     } else if (
-      event.entity.status === IssueStatus.OPEN &&
-      event.databaseEntity.status !== IssueStatus.OPEN
+      entity.status === IssueStatus.OPEN &&
+      event.databaseEntity?.status !== IssueStatus.OPEN
     ) {
       this.sendIssueNotification(
-        event.entity as Issue,
+        entity as Issue,
         Notification.ISSUE_REOPENED
-      );
+      ).catch((e) => {
+        logger.error('Something went wrong in issue reopened subscriber', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      });
     }
   }
 }
