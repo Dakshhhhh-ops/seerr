@@ -110,6 +110,10 @@ issueRoutes.post<Record<string, string>, Issue, IssueRequestBody>(
       return next({ status: 500, message: 'User missing from request.' });
     }
 
+    if (!req.body.mediaId) {
+      return next({ status: 400, message: 'Media ID is required.' });
+    }
+
     const issueRepository = getRepository(Issue);
     const mediaRepository = getRepository(Media);
     const userRepository = getRepository(User);
