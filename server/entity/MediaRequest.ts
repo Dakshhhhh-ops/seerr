@@ -637,28 +637,30 @@ export class MediaRequest {
         return;
       }
 
-      await MediaRequest.sendNotification(this, media, Notification.MEDIA_PENDING).catch((e: Error) =>
-        logger.error('Something went wrong sending media notification(s)', {
-          label: 'Notifications',
-          errorMessage: e.message,
-          requestId: this.id,
-          mediaId: this.media.id,
-        })
-      );
-
-      if (this.isAutoRequest) {
-        await MediaRequest.sendNotification(
-          this,
-          media,
-          Notification.MEDIA_AUTO_REQUESTED
-        ).catch((e: Error) =>
+      MediaRequest.sendNotification(this, media, Notification.MEDIA_PENDING).catch(
+        (e: Error) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
             requestId: this.id,
             mediaId: this.media.id,
-          })
-        );
+          });
+        }
+      );
+
+      if (this.isAutoRequest) {
+        MediaRequest.sendNotification(
+          this,
+          media,
+          Notification.MEDIA_AUTO_REQUESTED
+        ).catch((e: Error) => {
+          logger.error('Something went wrong sending media notification(s)', {
+            label: 'Notifications',
+            errorMessage: e.message,
+            requestId: this.id,
+            mediaId: this.media.id,
+          });
+        });
       }
     }
   }
@@ -696,22 +698,22 @@ export class MediaRequest {
           'Media is already available. Sending availability notification instead of approval.',
           { label: 'Media Request', requestId: this.id, mediaId: this.media.id }
         );
-        await MediaRequest.sendNotification(
+        MediaRequest.sendNotification(
           this,
           media,
           Notification.MEDIA_AVAILABLE
-        ).catch((e: Error) =>
+        ).catch((e: Error) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
             requestId: this.id,
             mediaId: this.media.id,
-          })
-        );
+          });
+        });
         return;
       }
 
-      await MediaRequest.sendNotification(
+      MediaRequest.sendNotification(
         this,
         media,
         this.status === MediaRequestStatus.APPROVED
@@ -719,32 +721,32 @@ export class MediaRequest {
             ? Notification.MEDIA_AUTO_APPROVED
             : Notification.MEDIA_APPROVED
           : Notification.MEDIA_DECLINED
-      ).catch((e: Error) =>
+      ).catch((e: Error) => {
         logger.error('Something went wrong sending media notification(s)', {
           label: 'Notifications',
           errorMessage: e.message,
           requestId: this.id,
           mediaId: this.media.id,
-        })
-      );
+        });
+      });
 
       if (
         this.status === MediaRequestStatus.APPROVED &&
         autoApproved &&
         this.isAutoRequest
       ) {
-        await MediaRequest.sendNotification(
+        MediaRequest.sendNotification(
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        ).catch((e: Error) =>
+        ).catch((e: Error) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
             requestId: this.id,
             mediaId: this.media.id,
-          })
-        );
+          });
+        });
       }
     }
   }
@@ -752,14 +754,14 @@ export class MediaRequest {
   @AfterInsert()
   public async autoapprovalNotification(): Promise<void> {
     if (this.status === MediaRequestStatus.APPROVED) {
-      await this.notifyApprovedOrDeclined(true).catch((e: Error) =>
+      this.notifyApprovedOrDeclined(true).catch((e: Error) => {
         logger.error('Something went wrong sending media notification(s)', {
           label: 'Notifications',
           errorMessage: e.message,
           requestId: this.id,
           mediaId: this.media.id,
-        })
-      );
+        });
+      });
     }
   }
 
