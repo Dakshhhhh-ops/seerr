@@ -28,7 +28,13 @@ class RefreshToken {
     }
 
     const plexTvApi = new PlexTvAPI(user.plexToken);
-    plexTvApi.pingToken();
+    plexTvApi.pingToken().catch((error) => {
+      logger.error('Failed to refresh user token', {
+        label: 'Plex Refresh Token',
+        errorMessage: error instanceof Error ? error.message : String(error),
+        user: user.displayName,
+      });
+    });
   }
 }
 
