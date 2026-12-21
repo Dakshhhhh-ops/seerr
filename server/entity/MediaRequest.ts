@@ -638,7 +638,7 @@ export class MediaRequest {
       }
 
       MediaRequest.sendNotification(this, media, Notification.MEDIA_PENDING).catch(
-        (e: Error) => {
+        (e) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
@@ -653,7 +653,7 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        ).catch((e: Error) => {
+        ).catch((e) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
@@ -702,7 +702,7 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AVAILABLE
-        ).catch((e: Error) => {
+        ).catch((e) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
@@ -721,7 +721,7 @@ export class MediaRequest {
             ? Notification.MEDIA_AUTO_APPROVED
             : Notification.MEDIA_APPROVED
           : Notification.MEDIA_DECLINED
-      ).catch((e: Error) => {
+      ).catch((e) => {
         logger.error('Something went wrong sending media notification(s)', {
           label: 'Notifications',
           errorMessage: e.message,
@@ -739,7 +739,7 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        ).catch((e: Error) => {
+        ).catch((e) => {
           logger.error('Something went wrong sending media notification(s)', {
             label: 'Notifications',
             errorMessage: e.message,
@@ -754,7 +754,7 @@ export class MediaRequest {
   @AfterInsert()
   public async autoapprovalNotification(): Promise<void> {
     if (this.status === MediaRequestStatus.APPROVED) {
-      this.notifyApprovedOrDeclined(true).catch((e: Error) => {
+      this.notifyApprovedOrDeclined(true).catch((e) => {
         logger.error('Something went wrong sending media notification(s)', {
           label: 'Notifications',
           errorMessage: e.message,
