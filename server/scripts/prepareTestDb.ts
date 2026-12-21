@@ -1,3 +1,4 @@
+import logger from '@server/logger';
 import { seedTestDb } from '@server/utils/seedTestDb';
 import { copyFileSync } from 'fs';
 import path from 'path';
@@ -16,4 +17,9 @@ const prepareDb = async () => {
   });
 };
 
-prepareDb();
+prepareDb().catch((e) => {
+  logger.error('Failed to prepare test database', {
+    label: 'Test Database',
+    errorMessage: e.message,
+  });
+});
