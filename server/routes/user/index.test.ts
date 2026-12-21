@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { before, describe, it } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
+import JellyfinAPI from '@server/api/jellyfin';
 import { MediaStatus, MediaType } from '@server/constants/media';
+import { MediaServerType } from '@server/constants/server';
+import { UserType } from '@server/constants/user';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
 import { User } from '@server/entity/User';
@@ -105,6 +108,85 @@ describe('GET /user/:id/watchlist', () => {
     assert.strictEqual(res.body.results.length, 1);
     assert.ok(!('settings' in res.body.results[0].requestedBy));
     assertNoCredentials(res.body);
+  });
+});
+
+describe('POST /user/import-from-jellyfin', () => {
+  it('imports new Jellyfin users and skips users that are already linked', async () => {
+    const existingId = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const newId = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    const admin = await getRepository(User).findOneOrFail({
+      where: { id: 1 },
+    });
+    admin.jellyfinDeviceId = 'admin-device-id';
+    admin.jellyfinUserId = 'admin-jellyfin-user-id';
+    await getRepository(User).save(admin);
+
+    const existingUser = await getRepository(User).findOneOrFail({
+      where: { email: 'demo@seerr.dev' },
+    });
+    existingUser.jellyfinUserId = existingId;
+    await getRepository(User).save(existingUser);
+
+    const getUsersMock = mock.method(
+      JellyfinAPI.prototype,
+      'getUsers',
+      async () => ({
+        users: [
+          {
+            Id: existingId,
+            Name: 'Existing Jellyfin User',
+            ServerId: 'test-server',
+            ServerName: 'Test Server',
+            Configuration: { GroupedFolders: [] },
+            Policy: { IsAdministrator: false },
+          },
+          {
+            Id: newId,
+            Name: 'New Jellyfin User',
+            ServerId: 'test-server',
+            ServerName: 'Test Server',
+            Configuration: { GroupedFolders: [] },
+            Policy: { IsAdministrator: false },
+          },
+        ],
+      })
+    );
+
+    const owner = await loginAs('admin@seerr.dev', 'test1234');
+    const res = await owner
+      .post('/user/import-from-jellyfin')
+      .send({ jellyfinUserIds: [existingId, newId] });
+
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.length, 1);
+    assert.strictEqual(res.body[0].jellyfinUsername, 'New Jellyfin User');
+    assert.strictEqual(getUsersMock.mock.callCount(), 1);
+
+    const importedUser = await getRepository(User).findOneOrFail({
+      where: { jellyfinUserId: newId },
+      select: {
+        id: true,
+        jellyfinDeviceId: true,
+        userType: true,
+      },
+    });
+    assert.strictEqual(
+      importedUser.jellyfinDeviceId,
+      Buffer.from('BOT_seerr_New Jellyfin User').toString('base64')
+    );
+    assert.strictEqual(
+      importedUser.userType,
+      getSettings().main.mediaServerType === MediaServerType.JELLYFIN
+        ? UserType.JELLYFIN
+        : UserType.EMBY
+    );
+    assert.strictEqual(
+      await getRepository(User).count({
+        where: { jellyfinUserId: existingId },
+      }),
+      1
+    );
   });
 });
 

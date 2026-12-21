@@ -206,6 +206,17 @@ describe('POST /issue', () => {
     );
   });
 
+  it('returns 400 when mediaId is missing', async () => {
+    const agent = await loginAs('admin@seerr.dev', 'test1234');
+    const res = await agent.post('/issue').send({
+      issueType: IssueType.VIDEO,
+      message: 'Playback stutters near the end.',
+    });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Media ID is required.');
+  });
+
   it('returns 404 when the supplied userId does not exist', async () => {
     const media = await seedMedia();
 

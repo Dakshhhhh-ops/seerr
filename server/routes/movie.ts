@@ -24,7 +24,7 @@ movieRoutes.get('/:id', async (req, res, next) => {
 
     const media = await Media.getMedia(tmdbMovie.id, MediaType.MOVIE);
 
-    const onUserWatchlist = await getRepository(Watchlist).exist({
+    const onUserWatchlist = await getRepository(Watchlist).exists({
       where: {
         tmdbId: Number(req.params.id),
         mediaType: MediaType.MOVIE,

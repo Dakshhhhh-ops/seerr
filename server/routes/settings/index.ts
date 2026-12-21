@@ -293,7 +293,12 @@ settingsRoutes.post('/plex/sync', (req, res) => {
   if (req.body.cancel) {
     plexFullScanner.cancel();
   } else if (req.body.start) {
-    plexFullScanner.run();
+    plexFullScanner.run().catch((e) => {
+      logger.error('Failed to run Plex Full Library Scan', {
+        label: 'Plex Full Library Scan',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(plexFullScanner.status());
 });
@@ -311,7 +316,7 @@ settingsRoutes.post('/jellyfin', async (req, res, next) => {
   try {
     const admin = await userRepository.findOneOrFail({
       where: { id: 1 },
-      select: ['id', 'jellyfinUserId', 'jellyfinDeviceId'],
+      select: { id: true, jellyfinUserId: true, jellyfinDeviceId: true },
       order: { id: 'ASC' },
     });
 
@@ -395,7 +400,7 @@ settingsRoutes.post('/jellyfin/library/sync', async (_req, res, next) => {
 
   const userRepository = getRepository(User);
   const admin = await userRepository.findOneOrFail({
-    select: ['id', 'jellyfinDeviceId', 'jellyfinUserId'],
+    select: { id: true, jellyfinDeviceId: true, jellyfinUserId: true },
     where: { id: 1 },
     order: { id: 'ASC' },
   });
@@ -459,7 +464,7 @@ settingsRoutes.get('/jellyfin/users', async (req, res) => {
 
   const userRepository = getRepository(User);
   const admin = await userRepository.findOneOrFail({
-    select: ['id', 'jellyfinDeviceId', 'jellyfinUserId'],
+    select: { id: true, jellyfinDeviceId: true, jellyfinUserId: true },
     where: { id: 1 },
     order: { id: 'ASC' },
   });
@@ -489,7 +494,12 @@ settingsRoutes.post('/jellyfin/sync', (req, res) => {
   if (req.body.cancel) {
     jellyfinFullScanner.cancel();
   } else if (req.body.start) {
-    jellyfinFullScanner.run();
+    jellyfinFullScanner.run().catch((e) => {
+      logger.error('Failed to run Jellyfin Full Library Scan', {
+        label: 'Jellyfin Full Library Scan',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(jellyfinFullScanner.status());
 });

@@ -178,7 +178,7 @@ userSettingsRoutes.get<{ id: string }, { hasPassword: boolean }>(
     try {
       const user = await userRepository.findOne({
         where: { id: Number(req.params.id) },
-        select: ['id', 'password'],
+        select: { id: true, password: true },
       });
 
       if (!user) {
@@ -205,7 +205,7 @@ userSettingsRoutes.post<
     });
 
     const userWithPassword = await userRepository.findOne({
-      select: ['id', 'password'],
+      select: { id: true, password: true },
       where: { id: Number(req.params.id) },
     });
 
@@ -290,7 +290,7 @@ userSettingsRoutes.post<{ authToken: string }>(
     const account = await plextv.getUser();
 
     // Do not allow linking of an already linked account
-    if (await userRepository.exist({ where: { plexId: account.id } })) {
+    if (await userRepository.exists({ where: { plexId: account.id } })) {
       return res.status(422).json({
         message: 'This Plex account is already linked to a Seerr user',
       });
@@ -394,9 +394,13 @@ userSettingsRoutes.post<{ username: string; password: string }>(
         .json({ message: 'Jellyfin/Emby login is disabled' });
     }
 
+    if (!req.body.username) {
+      return res.status(400).json({ message: 'Username is required' });
+    }
+
     // Do not allow linking of an already linked account
     if (
-      await userRepository.exist({
+      await userRepository.exists({
         where: { jellyfinUsername: req.body.username },
       })
     ) {
@@ -431,7 +435,7 @@ userSettingsRoutes.post<{ username: string; password: string }>(
 
       // Do not allow linking of an already linked account
       if (
-        await userRepository.exist({
+        await userRepository.exists({
           where: { jellyfinUserId: account.User.Id },
         })
       ) {
@@ -575,7 +579,7 @@ userSettingsRoutes.post<{ secret: string }>(
       const account = await jellyfinServer.authenticateQuickConnect(secret);
 
       if (
-        await userRepository.exist({
+        await userRepository.exists({
           where: { jellyfinUserId: account.User.Id },
         })
       ) {

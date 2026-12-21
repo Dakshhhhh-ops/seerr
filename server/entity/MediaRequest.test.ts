@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 
 import ExternalAPI from '@server/api/externalapi';
-import { MediaType } from '@server/constants/media';
+import {
+  MediaRequestStatus,
+  MediaStatus,
+  MediaType,
+} from '@server/constants/media';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
 import {
@@ -12,7 +16,9 @@ import {
 } from '@server/entity/MediaRequest';
 import SeasonRequest from '@server/entity/SeasonRequest';
 import { User } from '@server/entity/User';
+import { Notification } from '@server/lib/notifications';
 import { Permission } from '@server/lib/permissions';
+import logger from '@server/logger';
 import { setupTestDb } from '@server/test/db';
 
 // get is a prototype method unlike getMovie, and replaces the cache lookup too
@@ -39,12 +45,57 @@ const externalApiGetMock = mock.method(
 ).mock;
 
 mock.method(MediaRequest, 'sendNotification', async () => undefined);
+const sendNotificationMock = mock.method(
+  MediaRequest,
+  'sendNotification',
+  async () => undefined
+).mock;
+const loggerErrorMock = mock.method(logger, 'error', () => {}).mock;
 
 setupTestDb();
 
 beforeEach(() => {
   externalApiGetMock.resetCalls();
+  sendNotificationMock.resetCalls();
+  sendNotificationMock.mockImplementation(async () => undefined);
+  loggerErrorMock.resetCalls();
 });
+
+async function createNotificationRequest(
+  status: MediaRequestStatus,
+  mediaStatus = MediaStatus.UNKNOWN,
+  isAutoRequest = false
+): Promise<MediaRequest> {
+  const media = await getRepository(Media).save(
+    new Media({
+      tmdbId: 99999,
+      mediaType: MediaType.MOVIE,
+      status: mediaStatus,
+    })
+  );
+
+  return new MediaRequest({ id: 123, media, status, isAutoRequest });
+}
+
+async function assertLoggedNotificationFailures(
+  count: number,
+  mediaId: number
+) {
+  await new Promise<void>((resolve) => setImmediate(resolve));
+
+  assert.strictEqual(loggerErrorMock.callCount(), count);
+  for (const call of loggerErrorMock.calls) {
+    assert.deepStrictEqual(call.arguments, [
+      'Something went wrong sending media notification(s)',
+      {
+        label: 'Notifications',
+        errorMessage: 'notification failed',
+        requestId: 123,
+        mediaId,
+      },
+    ]);
+  }
+}
 
 async function seedRequester(movieQuotaLimit: number): Promise<User> {
   const userRepository = getRepository(User);
@@ -80,6 +131,98 @@ function rejections(results: PromiseSettledResult<MediaRequest>[]) {
     (result): result is PromiseRejectedResult => result.status === 'rejected'
   );
 }
+
+describe('MediaRequest notifications', () => {
+  const notificationError = new Error('notification failed');
+
+  beforeEach(() => {
+    sendNotificationMock.mockImplementation(async () => {
+      throw notificationError;
+    });
+  });
+
+  it('logs failed pending and auto-request notifications', async () => {
+    const request = await createNotificationRequest(
+      MediaRequestStatus.PENDING,
+      MediaStatus.UNKNOWN,
+      true
+    );
+
+    await request.notifyNewRequest();
+    await assertLoggedNotificationFailures(2, request.media.id);
+    assert.deepStrictEqual(
+      sendNotificationMock.calls.map((call) => call.arguments[2]),
+      [Notification.MEDIA_PENDING, Notification.MEDIA_AUTO_REQUESTED]
+    );
+  });
+
+  it('logs a failed availability notification', async () => {
+    const request = await createNotificationRequest(
+      MediaRequestStatus.APPROVED,
+      MediaStatus.AVAILABLE
+    );
+
+    await request.notifyApprovedOrDeclined();
+    await assertLoggedNotificationFailures(1, request.media.id);
+    assert.strictEqual(
+      sendNotificationMock.calls[0].arguments[2],
+      Notification.MEDIA_AVAILABLE
+    );
+  });
+
+  it('logs failed approval and auto-request notifications', async () => {
+    const request = await createNotificationRequest(
+      MediaRequestStatus.APPROVED,
+      MediaStatus.UNKNOWN,
+      true
+    );
+
+    await request.notifyApprovedOrDeclined(true);
+    await assertLoggedNotificationFailures(2, request.media.id);
+    assert.deepStrictEqual(
+      sendNotificationMock.calls.map((call) => call.arguments[2]),
+      [Notification.MEDIA_AUTO_APPROVED, Notification.MEDIA_AUTO_REQUESTED]
+    );
+  });
+
+  it('logs a failed declined notification', async () => {
+    const request = await createNotificationRequest(
+      MediaRequestStatus.DECLINED
+    );
+
+    await request.notifyApprovedOrDeclined();
+    await assertLoggedNotificationFailures(1, request.media.id);
+    assert.strictEqual(
+      sendNotificationMock.calls[0].arguments[2],
+      Notification.MEDIA_DECLINED
+    );
+  });
+
+  it('logs a rejected auto-approval notification', async () => {
+    const request = await createNotificationRequest(
+      MediaRequestStatus.APPROVED
+    );
+    const lookupError = new Error('media lookup failed');
+    mock.method(request, 'notifyApprovedOrDeclined', async () => {
+      throw lookupError;
+    });
+
+    await request.autoapprovalNotification();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    assert.strictEqual(loggerErrorMock.callCount(), 1);
+    assert.deepStrictEqual(loggerErrorMock.calls[0].arguments, [
+      'Something went wrong sending media notification(s)',
+      {
+        label: 'Notifications',
+        errorMessage: lookupError.message,
+        requestId: 123,
+        mediaId: request.media.id,
+      },
+    ]);
+    assert.strictEqual(sendNotificationMock.callCount(), 0);
+  });
+});
 
 describe('MediaRequest.request', () => {
   it('rejects the second of two concurrent requests at the movie quota', async () => {

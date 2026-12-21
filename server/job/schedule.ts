@@ -52,7 +52,12 @@ export const startJobs = (): void => {
           logger.info('Starting scheduled job: Plex Recently Added Scan', {
             label: 'Jobs',
           });
-          plexRecentScanner.run();
+          plexRecentScanner.run().catch((e) => {
+            logger.error('Failed to run Plex Recently Added Scan', {
+              label: 'Plex Recently Added Scan',
+              errorMessage: e.message,
+            });
+          });
         }
       ),
       running: () => plexRecentScanner.status().running,
@@ -70,7 +75,12 @@ export const startJobs = (): void => {
         logger.info('Starting scheduled job: Plex Full Library Scan', {
           label: 'Jobs',
         });
-        plexFullScanner.run();
+        plexFullScanner.run().catch((e) => {
+          logger.error('Failed to run Plex Full Library Scan', {
+            label: 'Plex Full Library Scan',
+            errorMessage: e.message,
+          });
+        });
       }),
       running: () => plexFullScanner.status().running,
       cancelFn: () => plexFullScanner.cancel(),
@@ -86,7 +96,12 @@ export const startJobs = (): void => {
         logger.info('Starting scheduled job: Plex Refresh Token', {
           label: 'Jobs',
         });
-        refreshToken.run();
+        refreshToken.run().catch((e) => {
+          logger.error('Failed to run Plex Refresh Token', {
+            label: 'Plex Refresh Token',
+            errorMessage: e.message,
+          });
+        });
       }),
     });
 
@@ -126,7 +141,12 @@ export const startJobs = (): void => {
           logger.info('Starting scheduled job: Jellyfin Recently Added Scan', {
             label: 'Jobs',
           });
-          jellyfinRecentScanner.run();
+          jellyfinRecentScanner.run().catch((e) => {
+            logger.error('Failed to run Jellyfin Recently Added Scan', {
+              label: 'Jellyfin Recently Added Scan',
+              errorMessage: e.message,
+            });
+          });
         }
       ),
       running: () => jellyfinRecentScanner.status().running,
@@ -144,7 +164,12 @@ export const startJobs = (): void => {
         logger.info('Starting scheduled job: Jellyfin Full Scan', {
           label: 'Jobs',
         });
-        jellyfinFullScanner.run();
+        jellyfinFullScanner.run().catch((e) => {
+          logger.error('Failed to run Jellyfin Full Library Scan', {
+            label: 'Jellyfin Full Library Scan',
+            errorMessage: e.message,
+          });
+        });
       }),
       running: () => jellyfinFullScanner.status().running,
       cancelFn: () => jellyfinFullScanner.cancel(),
@@ -160,7 +185,12 @@ export const startJobs = (): void => {
     cronSchedule: jobs['radarr-scan'].schedule,
     job: schedule.scheduleJob(jobs['radarr-scan'].schedule, () => {
       logger.info('Starting scheduled job: Radarr Scan', { label: 'Jobs' });
-      radarrScanner.run();
+      radarrScanner.run().catch((e) => {
+        logger.error('Failed to run Radarr Scan', {
+          label: 'Radarr Scan',
+          errorMessage: e.message,
+        });
+      });
     }),
     running: () => radarrScanner.status().running,
     cancelFn: () => radarrScanner.cancel(),
@@ -175,7 +205,12 @@ export const startJobs = (): void => {
     cronSchedule: jobs['sonarr-scan'].schedule,
     job: schedule.scheduleJob(jobs['sonarr-scan'].schedule, () => {
       logger.info('Starting scheduled job: Sonarr Scan', { label: 'Jobs' });
-      sonarrScanner.run();
+      sonarrScanner.run().catch((e) => {
+        logger.error('Failed to run Sonarr Scan', {
+          label: 'Sonarr Scan',
+          errorMessage: e.message,
+        });
+      });
     }),
     running: () => sonarrScanner.status().running,
     cancelFn: () => sonarrScanner.cancel(),
@@ -192,7 +227,12 @@ export const startJobs = (): void => {
       logger.info('Starting scheduled job: Media Availability Sync', {
         label: 'Jobs',
       });
-      availabilitySync.run();
+      availabilitySync.run().catch((e) => {
+        logger.error('Failed to run Media Availability Sync', {
+          label: 'Media Availability Sync',
+          errorMessage: e.message,
+        });
+      });
     }),
     running: () => availabilitySync.running,
     cancelFn: () => availabilitySync.cancel(),
@@ -224,7 +264,12 @@ export const startJobs = (): void => {
       logger.info('Starting scheduled job: Download Sync Reset', {
         label: 'Jobs',
       });
-      downloadTracker.resetDownloadTracker();
+      downloadTracker.resetDownloadTracker().catch((e) => {
+        logger.error('Failed to reset Download Sync', {
+          label: 'Download Sync Reset',
+          errorMessage: e.message,
+        });
+      });
     }),
   });
 
@@ -240,11 +285,26 @@ export const startJobs = (): void => {
         label: 'Jobs',
       });
       // Clean TMDB image cache
-      ImageProxy.clearCache('tmdb');
-      ImageProxy.clearCache('tvdb');
+      ImageProxy.clearCache('tmdb').catch((e) => {
+        logger.error('Failed to clear TMDB image cache', {
+          label: 'Image Cache Cleanup',
+          errorMessage: e.message,
+        });
+      });
+      ImageProxy.clearCache('tvdb').catch((e) => {
+        logger.error('Failed to clear TVDB image cache', {
+          label: 'Image Cache Cleanup',
+          errorMessage: e.message,
+        });
+      });
 
       // Clean users avatar image cache
-      ImageProxy.clearCache('avatar');
+      ImageProxy.clearCache('avatar').catch((e) => {
+        logger.error('Failed to clear user avatar image cache', {
+          label: 'Image Cache Cleanup',
+          errorMessage: e.message,
+        });
+      });
     }),
   });
 
@@ -258,7 +318,12 @@ export const startJobs = (): void => {
       logger.info('Starting scheduled job: Process Blocklisted Tags', {
         label: 'Jobs',
       });
-      blocklistedTagsProcessor.run();
+      blocklistedTagsProcessor.run().catch((e) => {
+        logger.error('Failed to process blocklisted tags', {
+          label: 'Process Blocklisted Tags',
+          errorMessage: e.message,
+        });
+      });
     }),
     running: () => blocklistedTagsProcessor.status().running,
     cancelFn: () => blocklistedTagsProcessor.cancel(),

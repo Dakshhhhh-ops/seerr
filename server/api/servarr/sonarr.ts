@@ -264,7 +264,16 @@ class SonarrAPI extends ServarrBase<{
           }
 
           if (options.searchNow) {
-            this.searchSeries(newSeriesResponse.data.id);
+            this.searchSeries(newSeriesResponse.data.id).catch((e) => {
+              logger.error(
+                'Something went wrong while executing Sonarr missing episode search.',
+                {
+                  label: 'Sonarr API',
+                  errorMessage: e.message,
+                  seriesId: newSeriesResponse.data.id,
+                }
+              );
+            });
           }
 
           return newSeriesResponse.data;

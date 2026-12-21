@@ -190,7 +190,16 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
               movieId: response.data.id,
               movieTitle: response.data.title,
             });
-            this.searchMovie(response.data.id);
+            this.searchMovie(response.data.id).catch((e) => {
+              logger.error(
+                'Something went wrong while executing Radarr movie search.',
+                {
+                  label: 'Radarr API',
+                  errorMessage: e.message,
+                  movieId: response.data.id,
+                }
+              );
+            });
           }
 
           return response.data;
@@ -222,7 +231,16 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
               movieTitle: movie.title,
             }
           );
-          this.searchMovie(movie.id);
+          this.searchMovie(movie.id).catch((e) => {
+            logger.error(
+              'Something went wrong while executing Radarr movie search.',
+              {
+                label: 'Radarr API',
+                errorMessage: e.message,
+                movieId: movie.id,
+              }
+            );
+          });
         }
 
         return movie;

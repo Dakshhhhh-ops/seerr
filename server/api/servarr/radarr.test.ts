@@ -5,6 +5,7 @@ import type { AxiosInstance } from 'axios';
 
 import type { RadarrMovieOptions } from '@server/api/servarr/radarr';
 import RadarrAPI from '@server/api/servarr/radarr';
+import logger from '@server/logger';
 
 function buildRadarr(): RadarrAPI {
   return new RadarrAPI({ url: 'http://localhost:7878/api/v3', apiKey: 'test' });
@@ -255,5 +256,97 @@ describe('RadarrAPI addMovie', () => {
     assert.strictEqual(put.mock.callCount(), 1);
     assert.strictEqual(search.mock.callCount(), 1);
     assert.strictEqual(search.mock.calls[0].arguments[0], 7);
+  });
+
+  it('logs a rejected search for a previously unmonitored movie', async () => {
+    const radarr = buildRadarr();
+    const options: RadarrMovieOptions = {
+      title: 'Test Movie',
+      qualityProfileId: 1,
+      minimumAvailability: 'Released',
+      tags: [],
+      profileId: 1,
+      year: 2026,
+      rootFolderPath: '/movies',
+      tmdbId: 7,
+      monitored: true,
+      searchNow: true,
+    };
+    const searchError = new Error('search failed');
+    mock.method(RadarrAPI.prototype, 'getMovieByTmdbId', async () => ({
+      id: 7,
+      title: 'Test Movie',
+      monitored: false,
+      hasFile: false,
+      tags: [],
+    }));
+    mock.method(getAxios(radarr), 'put', async () => ({
+      data: { id: 7, title: 'Test Movie', monitored: true, isAvailable: true },
+    }));
+    mock.method(RadarrAPI.prototype, 'searchMovie', async () => {
+      throw searchError;
+    });
+    const logError = mock.method(logger, 'error', () => {});
+
+    await assert.doesNotReject(() => radarr.addMovie(options));
+
+    assert.strictEqual(logError.mock.callCount(), 1);
+    const loggedError = logError.mock.calls[0].arguments as unknown as [
+      string,
+      { label: string; errorMessage: string; movieId: number },
+    ];
+    assert.strictEqual(
+      loggedError[0],
+      'Something went wrong while executing Radarr movie search.'
+    );
+    assert.deepStrictEqual(loggedError[1], {
+      label: 'Radarr API',
+      errorMessage: 'search failed',
+      movieId: 7,
+    });
+  });
+
+  it('logs a rejected search for an already monitored movie', async () => {
+    const radarr = buildRadarr();
+    const options: RadarrMovieOptions = {
+      title: 'Test Movie',
+      qualityProfileId: 1,
+      minimumAvailability: 'Released',
+      tags: [],
+      profileId: 1,
+      year: 2026,
+      rootFolderPath: '/movies',
+      tmdbId: 7,
+      searchNow: true,
+    };
+    const searchError = new Error('search failed');
+    mock.method(RadarrAPI.prototype, 'getMovieByTmdbId', async () => ({
+      id: 7,
+      title: 'Test Movie',
+      monitored: true,
+      hasFile: false,
+      isAvailable: true,
+    }));
+    mock.method(RadarrAPI.prototype, 'searchMovie', async () => {
+      throw searchError;
+    });
+    const logError = mock.method(logger, 'error', () => {});
+
+    await assert.doesNotReject(() => radarr.addMovie(options));
+
+    assert.strictEqual(logError.mock.callCount(), 1);
+    const loggedError = logError.mock.calls[0].arguments as unknown as [
+      string,
+      { label: string; errorMessage: string; movieId: number },
+    ];
+    assert.strictEqual(
+      loggedError[0],
+      'Something went wrong while executing Radarr movie search.'
+    );
+    assert.deepStrictEqual(loggedError[1], {
+      label: 'Radarr API',
+      errorMessage: 'search failed',
+      movieId: 7,
+    });
   });
 });

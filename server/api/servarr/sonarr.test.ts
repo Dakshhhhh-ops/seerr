@@ -3,7 +3,9 @@ import { afterEach, describe, it, mock } from 'node:test';
 
 import type { AxiosInstance } from 'axios';
 
+import type { AddSeriesOptions } from '@server/api/servarr/sonarr';
 import SonarrAPI from '@server/api/servarr/sonarr';
+import logger from '@server/logger';
 
 function buildSonarr(): SonarrAPI {
   return new SonarrAPI({ url: 'http://localhost:8989/api/v3', apiKey: 'test' });
@@ -114,6 +116,57 @@ describe('SonarrAPI getSeriesByTvdbId', () => {
 
     await assert.rejects(() => sonarr.getSeriesByTvdbId(1234), {
       message: 'Series not found',
+    });
+  });
+});
+
+describe('SonarrAPI addSeries', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('logs a rejected search for an existing series without rejecting the update', async () => {
+    const sonarr = buildSonarr();
+    const options: AddSeriesOptions = {
+      tvdbid: 1234,
+      title: 'Test Series',
+      profileId: 1,
+      seasons: [],
+      seasonFolder: true,
+      rootFolderPath: '/series',
+      seriesType: 'standard',
+      searchNow: true,
+    };
+    const searchError = new Error('search failed');
+    mock.method(SonarrAPI.prototype, 'getSeriesByTvdbId', async () => ({
+      id: 9,
+      title: 'Test Series',
+      monitored: true,
+      tags: [],
+      seasons: [],
+    }));
+    mock.method(getAxios(sonarr), 'put', async () => ({
+      data: { id: 9, title: 'Test Series' },
+    }));
+    mock.method(SonarrAPI.prototype, 'getEpisodes', async () => []);
+    mock.method(SonarrAPI.prototype, 'searchSeries', async () => {
+      throw searchError;
+    });
+    const logError = mock.method(logger, 'error', () => {});
+
+    await assert.doesNotReject(() => sonarr.addSeries(options));
+
+    assert.strictEqual(logError.mock.callCount(), 1);
+    const loggedError = logError.mock.calls[0].arguments as unknown as [
+      string,
+      { label: string; errorMessage: string; seriesId: number },
+    ];
+    assert.strictEqual(
+      loggedError[0],
+      'Something went wrong while executing Sonarr missing episode search.'
+    );
+    assert.deepStrictEqual(loggedError[1], {
+      label: 'Sonarr API',
+      errorMessage: 'search failed',
+      seriesId: 9,
     });
   });
 });

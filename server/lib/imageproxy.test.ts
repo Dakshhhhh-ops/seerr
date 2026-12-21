@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import type ImageProxyClass from '@server/lib/imageproxy';
+import logger from '@server/logger';
 
 const IMAGE_SIZE = 1000;
 // Each image is charged 8 KiB on top of its size, so two fit
@@ -47,6 +55,70 @@ after(async () => {
   server.closeAllConnections();
   server.close();
   await rm(configDirectory, { recursive: true, force: true });
+});
+
+afterEach(() => mock.restoreAll());
+
+describe('ImageProxy cache cleanup', () => {
+  it('clears expired images from each cache entry', async () => {
+    const key = 'cleanup';
+    const cacheDirectory = join(configDirectory, 'cache', 'images', key);
+    const expiredAt = Date.now() - 60_000;
+
+    for (const name of ['first', 'second']) {
+      const imageDirectory = join(cacheDirectory, name);
+      await mkdir(imageDirectory, { recursive: true });
+      await writeFile(join(imageDirectory, `0.${expiredAt}.etag.jpg`), 'image');
+    }
+
+    await ImageProxy.clearCache(key);
+
+    assert.deepStrictEqual(await readdir(cacheDirectory), []);
+  });
+});
+
+describe('ImageProxy background revalidation', () => {
+  it('logs a failed background revalidation and returns the stale image', async () => {
+    const proxy = new ImageProxy('revalidation', baseUrl);
+    const cachedImage = await proxy.getImage('/stale.jpg');
+    const cacheDirectory = join(
+      configDirectory,
+      'cache',
+      'images',
+      'revalidation',
+      cachedImage.meta.cacheKey
+    );
+    const [cachedFilename] = await readdir(cacheDirectory);
+    const [maxAge, , etag, extension] = cachedFilename.split('.');
+    const expiredFilename = `${maxAge}.${Date.now() - 60_000}.${etag}.${extension}`;
+
+    await rename(
+      join(cacheDirectory, cachedFilename),
+      join(cacheDirectory, expiredFilename)
+    );
+
+    let resolveLog!: () => void;
+    const logged = new Promise<void>((resolve) => {
+      resolveLog = resolve;
+    });
+    const logError = mock.method(logger, 'error', () => resolveLog());
+    const revalidationError = new Error('background revalidation failed');
+    Object.defineProperty(proxy, 'set', {
+      value: () => Promise.reject(revalidationError),
+    });
+
+    const staleImage = await proxy.getImage('/stale.jpg');
+    await logged;
+
+    assert.strictEqual(staleImage.meta.isStale, true);
+    assert.deepStrictEqual(logError.mock.calls[0].arguments, [
+      'Failed to revalidate cached image',
+      {
+        label: 'Image Cache',
+        message: revalidationError.message,
+      },
+    ]);
+  });
 });
 
 describe('ImageProxy cache size limit', () => {
