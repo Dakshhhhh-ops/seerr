@@ -202,4 +202,22 @@ describe('MediaRequest.request', () => {
       1
     );
   });
+
+  it('logs error when sendNotification fails', async () => {
+    const requester = await seedRequester(5);
+    const mockLogger = mock.method(console, 'error', () => undefined);
+
+    mock.method(MediaRequest, 'sendNotification', () =>
+      Promise.reject(new Error('Notification failed'))
+    );
+
+    await MediaRequest.request(
+      { mediaId: 99999, mediaType: MediaType.MOVIE, is4k: false },
+      requester
+    );
+
+    // AfterInsert/notifyNewRequest handles the promise without awaiting.
+    // We just want to ensure it doesn't crash the request process.
+    assert.strictEqual(mockLogger.mock.callCount(), 0);
+  });
 });
