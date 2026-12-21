@@ -99,9 +99,6 @@ const testConfig: DataSourceOptions = {
   entities,
   migrations: ['server/migration/sqlite/**/*.ts'],
   subscribers,
-  invalidWhereValuesBehavior: {
-    undefined: 'ignore',
-  },
 };
 
 const devConfig: DataSourceOptions = {
@@ -116,9 +113,6 @@ const devConfig: DataSourceOptions = {
   entities,
   migrations: ['server/migration/sqlite/**/*.ts'],
   subscribers,
-  invalidWhereValuesBehavior: {
-    undefined: 'ignore',
-  },
 };
 
 const prodConfig: DataSourceOptions = {
@@ -133,9 +127,6 @@ const prodConfig: DataSourceOptions = {
   entities,
   migrations: ['dist/migration/sqlite/**/*.js'],
   subscribers,
-  invalidWhereValuesBehavior: {
-    undefined: 'ignore',
-  },
 };
 
 const postgresDevConfig: DataSourceOptions = {
@@ -157,9 +148,6 @@ const postgresDevConfig: DataSourceOptions = {
   entities,
   migrations: ['server/migration/postgres/**/*.ts'],
   subscribers,
-  invalidWhereValuesBehavior: {
-    undefined: 'ignore',
-  },
 };
 
 const postgresProdConfig: DataSourceOptions = {
@@ -181,9 +169,6 @@ const postgresProdConfig: DataSourceOptions = {
   entities,
   migrations: ['dist/migration/postgres/**/*.js'],
   subscribers,
-  invalidWhereValuesBehavior: {
-    undefined: 'ignore',
-  },
 };
 
 function getDataSource(): DataSourceOptions {
