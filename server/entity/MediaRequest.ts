@@ -564,7 +564,7 @@ export class MediaRequest {
 
   @OneToMany(() => SeasonRequest, (season) => season.request, {
     eager: true,
-    cascade: true,
+    cascade: ['insert', 'update'],
   })
   public seasons: SeasonRequest[];
 
