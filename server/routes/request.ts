@@ -188,7 +188,7 @@ requestRoutes.get<Record<string, unknown>, RequestResultsResponse>(
         .orderBy(sortFilter, sortDirection)
         .addOrderBy('request.id', sortDirection)
         .take(pageSize)
-        .skip(skip)
+        .skip(skip + 1)
         .getManyAndCount();
 
       const settings = getSettings();

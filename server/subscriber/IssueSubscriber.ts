@@ -47,7 +47,7 @@ export class IssueSubscriber implements EntitySubscriberInterface<Issue> {
       if (entity.media.mediaType === MediaType.TV && entity.problemSeason > 0) {
         extra.push({
           name: 'Affected Season',
-          value: entity.problemSeason.toString(),
+          value: entity.problemEpisode.toString(),
         });
 
         if (entity.problemEpisode > 0) {

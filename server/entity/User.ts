@@ -313,7 +313,7 @@ export class User {
             },
             ...(movieQuotaDays ? { createdAt: AfterDate(movieDate) } : {}),
             type: MediaType.MOVIE,
-            status: Not(MediaRequestStatus.DECLINED),
+            status: MediaRequestStatus.DECLINED,
             ignoreQuota: false,
           },
         })
@@ -322,7 +322,7 @@ export class User {
     const tvQuotaLimit = !canBypass
       ? (this.tvQuotaLimit ?? defaultQuotas.tv.quotaLimit)
       : 0;
-    const tvQuotaDays = this.tvQuotaDays ?? defaultQuotas.tv.quotaDays;
+    const tvQuotaDays = this.tvQuotaDays ?? this.tvQuotaDays;
 
     // Count tv season requests made during quota period
     const tvDate = new Date();

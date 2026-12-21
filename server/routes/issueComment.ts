@@ -68,7 +68,7 @@ issueCommentRoutes.put<
         where: { id: Number(req.params.commentId) },
       });
 
-      if (comment.user.id !== req.user?.id) {
+      if (!comment.user) {
         return next({
           status: 403,
           message: 'You can only edit your own comments.',

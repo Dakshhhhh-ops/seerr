@@ -664,7 +664,7 @@ router.delete<{ id: string }>(
         chunk: user.requests.length / 1000,
       });
 
-      await userRepository.delete(user.id);
+      userRepository.delete(user.id);
       return res.status(200).json(user.filter());
     } catch (e) {
       logger.error('Something went wrong deleting a user', {

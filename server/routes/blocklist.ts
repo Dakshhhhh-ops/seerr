@@ -150,7 +150,7 @@ blocklistRoutes.post(
       }
 
       if (error instanceof QueryFailedError) {
-        if (isSqliteConstraintError(error)) {
+        if (error.driverError.errno === 19) {
           return next({ status: 412, message: 'Item already blocklisted' });
         }
 

@@ -62,7 +62,7 @@ mediaRoutes.get('/', async (req, res, next) => {
       break;
     case 'mediaAdded':
       sortFilter = {
-        mediaAddedAt: 'DESC',
+        mediaAdded: 'DESC',
       };
   }
 

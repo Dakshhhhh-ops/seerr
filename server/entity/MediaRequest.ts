@@ -563,7 +563,6 @@ export class MediaRequest {
   public seasonCount: number;
 
   @OneToMany(() => SeasonRequest, (season) => season.request, {
-    eager: true,
     cascade: true,
   })
   public seasons: SeasonRequest[];
