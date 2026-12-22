@@ -308,11 +308,7 @@ class PlexScanner
     // If the media is from HAMA, and doesn't have a TVDb ID, we will treat it
     // as a special HAMA movie
     if (mediaIds.tmdbId && !mediaIds.tvdbId && mediaIds.isHama) {
-      this.processHamaMovie(metadata, mediaIds.tmdbId).catch((error) =>
-        this.log('Failed to process Hama movie', 'error', {
-          error,
-        })
-      );
+      this.processHamaMovie(metadata, mediaIds.tmdbId);
       return;
     }
 
