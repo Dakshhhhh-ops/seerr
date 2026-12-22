@@ -60,8 +60,18 @@ class DownloadTracker {
   }
 
   public updateDownloads() {
-    this.updateRadarrDownloads();
-    this.updateSonarrDownloads();
+    this.updateRadarrDownloads().catch((err) => {
+      logger.error('Error updating Radarr downloads', {
+        label: 'Download Tracker',
+        message: err instanceof Error ? err.message : err,
+      });
+    });
+    this.updateSonarrDownloads().catch((err) => {
+      logger.error('Error updating Sonarr downloads', {
+        label: 'Download Tracker',
+        message: err instanceof Error ? err.message : err,
+      });
+    });
   }
 
   private async updateRadarrDownloads() {
@@ -77,7 +87,7 @@ class DownloadTracker {
     });
 
     // Load downloads from Radarr servers
-    Promise.all(
+    await Promise.all(
       filteredServers.map(async (server) => {
         if (server.syncEnabled) {
           const radarr = new RadarrAPI({
@@ -155,7 +165,7 @@ class DownloadTracker {
     });
 
     // Load downloads from Sonarr servers
-    Promise.all(
+    await Promise.all(
       filteredServers.map(async (server) => {
         if (server.syncEnabled) {
           const sonarr = new SonarrAPI({
