@@ -76,26 +76,35 @@ async function processMessages(dir: string): Promise<string> {
 
   messagesByNamespace.sort((a, b) => {
     if (!a || !b) return 0;
-    if (
-      a.namespace.startsWith(b.namespace) ||
-      b.namespace.startsWith(a.namespace)
-    ) {
-      const aLevel = a.namespace.match(/\./g)?.length || 0;
-      const bLevel = b.namespace.match(/\./g)?.length || 0;
-      return bLevel - aLevel;
+    const aNs = a.namespace;
+    const bNs = b.namespace;
+    if (aNs.startsWith(bNs) || bNs.startsWith(aNs)) {
+      const aLevel = aNs.match(/\./g)?.length || 0;
+      const bLevel = bNs.match(/\./g)?.length || 0;
+      if (aLevel !== bLevel) {
+        return bLevel - aLevel;
+      }
     }
-    return a.namespace.localeCompare(b.namespace);
+    return aNs.localeCompare(bNs);
   });
 
   const result: Record<string, string> = {};
   for (const extractedMessages of messagesByNamespace) {
     const { namespace, messages } = extractedMessages;
-    for (const key of Object.keys(messages).sort()) {
+    for (const key of Object.keys(messages).sort((a, b) =>
+      a.localeCompare(b)
+    )) {
       result[`${namespace}.${key}`] = messages[key];
     }
   }
 
-  return JSON.stringify(result, Object.keys(result).sort(), '  ') + '\n';
+  return (
+    JSON.stringify(
+      result,
+      Object.keys(result).sort((a, b) => a.localeCompare(b)),
+      '  '
+    ) + '\n'
+  );
 }
 
 async function saveMessages() {
@@ -110,6 +119,8 @@ async function saveMessages() {
   }
 }
 
-saveMessages();
+saveMessages().catch((error) => {
+  console.error('Failed to save messages:', error);
+});
 
 export {};
