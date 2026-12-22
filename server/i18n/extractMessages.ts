@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
-async function getFiles(dir: string): Promise<string[]> {
+export async function getFiles(dir: string): Promise<string[]> {
   const dirents = await fs.readdir(dir, { withFileTypes: true });
   const files = await Promise.all(
     dirents.map((dirent) => {
@@ -12,7 +12,7 @@ async function getFiles(dir: string): Promise<string[]> {
   return Array.prototype.concat(...files);
 }
 
-async function extractMessages(
+export async function extractMessages(
   filePath: string
 ): Promise<{ namespace: string; messages: Record<string, string> } | null> {
   const content = await fs.readFile(filePath, 'utf8');
@@ -41,7 +41,7 @@ async function extractMessages(
   return null;
 }
 
-async function processMessages(dir: string): Promise<string> {
+export async function processMessages(dir: string): Promise<string> {
   const files = await getFiles(dir);
   const tsFiles = files.filter((f) => /\.tsx?$/.test(f));
   const extractedMessagesGroups = await Promise.all(
@@ -107,7 +107,7 @@ async function processMessages(dir: string): Promise<string> {
   );
 }
 
-async function saveMessages() {
+export async function saveMessages() {
   const targets = [
     { dir: './src/', output: './src/i18n/locale/en.json' },
     { dir: './server/', output: './server/i18n/locale/en.json' },
@@ -119,8 +119,10 @@ async function saveMessages() {
   }
 }
 
-saveMessages().catch((error) => {
-  console.error('Failed to save messages:', error);
-});
+if (process.env.NODE_ENV !== 'test') {
+  saveMessages().catch((error) => {
+    console.error('Failed to save messages:', error);
+  });
+}
 
 export {};
