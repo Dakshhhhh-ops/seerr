@@ -190,7 +190,7 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
               movieId: response.data.id,
               movieTitle: response.data.title,
             });
-            this.searchMovie(response.data.id);
+            await this.searchMovie(response.data.id);
           }
 
           return response.data;
@@ -222,7 +222,7 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
               movieTitle: movie.title,
             }
           );
-          this.searchMovie(movie.id);
+          await this.searchMovie(movie.id);
         }
 
         return movie;
