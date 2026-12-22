@@ -108,7 +108,16 @@ class NotificationManager {
 
     this.activeAgents.forEach((agent) => {
       if (agent.shouldSend()) {
-        agent.send(type, payload);
+        agent.send(type, payload).catch((error) => {
+          logger.error(
+            `Failed to send notification for agent: ${error instanceof Error ? error.message : error}`,
+            {
+              label: 'Notifications',
+              errorMessage:
+                error instanceof Error ? error.message : String(error),
+            }
+          );
+        });
       }
     });
   }
