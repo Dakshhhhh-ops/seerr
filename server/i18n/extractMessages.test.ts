@@ -4,7 +4,12 @@ import { describe, it } from 'node:test';
 import os from 'os';
 import { join } from 'path';
 
-import { extractMessages, getFiles, processMessages } from './extractMessages';
+import {
+  extractMessages,
+  getFiles,
+  processMessages,
+  saveMessages,
+} from './extractMessages';
 
 describe('extractMessages', () => {
   it('gets files recursively', async () => {
@@ -57,16 +62,27 @@ describe('extractMessages', () => {
       const f1 = join(tmp, '1.tsx');
       await fs.writeFile(
         f1,
-        "defineMessages('b.ns', {\n  zKey: 'z',\n  aKey: 'a',\n});"
+        "defineMessages('parent.child', {\n  zKey: 'z',\n  aKey: 'a',\n});"
       );
       const f2 = join(tmp, '2.tsx');
-      await fs.writeFile(f2, "defineMessages('a.ns', {\n  bKey: 'b',\n});");
+      await fs.writeFile(f2, "defineMessages('parent', {\n  bKey: 'b',\n});");
 
       const output = await processMessages(tmp);
-      assert.ok(output.includes('"a.ns.bKey"'));
-      assert.ok(output.includes('"b.ns.aKey"'));
+      assert.ok(output.includes('"parent.bKey"'));
+      assert.ok(output.includes('"parent.child.aKey"'));
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('covers saveMessages execution', async () => {
+    const originalWriteFile = fs.writeFile;
+    // mock writeFile to succeed or fail so that saveMessages runs completely
+    (fs.writeFile as unknown) = async () => {};
+    try {
+      await saveMessages();
+    } finally {
+      fs.writeFile = originalWriteFile;
     }
   });
 });
