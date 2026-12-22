@@ -117,3 +117,38 @@ describe('SonarrAPI getSeriesByTvdbId', () => {
     });
   });
 });
+
+describe('SonarrAPI addSeries searchNow error handling', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('catches and logs error when searchNow is true and searchSeries fails', async () => {
+    const sonarr = buildSonarr();
+    mock.method(SonarrAPI.prototype, 'getSeriesByTvdbId', async () => ({
+      id: 9,
+      title: 'Test Series',
+      seasons: [],
+      tags: [],
+    }));
+    mock.method(getAxios(sonarr), 'put', async () => ({
+      data: { id: 9, title: 'Test Series', seasons: [], tags: [] },
+    }));
+    mock.method(sonarr, 'getEpisodes', async () => []);
+    mock.method(sonarr, 'searchSeries', async () => {
+      throw new Error('Search failed');
+    });
+
+    const result = await sonarr.addSeries({
+      tvdbid: 1234,
+      title: 'Test Series',
+      profileId: 1,
+      languageProfileId: 1,
+      seasons: [1],
+      seasonFolder: true,
+      rootFolderPath: '/tv',
+      seriesType: 'standard',
+      searchNow: true,
+    });
+
+    assert.strictEqual(result.id, 9);
+  });
+});
