@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 
 import ExternalAPI from '@server/api/externalapi';
-import { MediaType } from '@server/constants/media';
+import { MediaRequestStatus, MediaType } from '@server/constants/media';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
 import {
@@ -201,5 +201,28 @@ describe('MediaRequest.request', () => {
       }),
       1
     );
+  });
+
+  it('handles sendNotification and autoapproval rejection catching', async () => {
+    const requester = await seedRequester(5);
+    const mockSend = mock.method(MediaRequest, 'sendNotification', async () => {
+      throw new Error('Notification failed');
+    });
+
+    try {
+      const mediaReq = await MediaRequest.request(
+        { mediaId: 99999, mediaType: MediaType.MOVIE, is4k: false },
+        requester
+      );
+
+      mediaReq.status = MediaRequestStatus.APPROVED;
+      await mediaReq.notifyApprovedOrDeclined(false);
+      await mediaReq.notifyApprovedOrDeclined(true);
+      await mediaReq.autoapprovalNotification();
+
+      assert.strictEqual(mockSend.mock.callCount() > 0, true);
+    } finally {
+      mockSend.mock.restore();
+    }
   });
 });
