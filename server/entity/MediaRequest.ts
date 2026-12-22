@@ -637,14 +637,32 @@ export class MediaRequest {
         return;
       }
 
-      MediaRequest.sendNotification(this, media, Notification.MEDIA_PENDING);
+      MediaRequest.sendNotification(
+        this,
+        media,
+        Notification.MEDIA_PENDING
+      ).catch((e) => {
+        logger.error('Failed to send notification', {
+          label: 'Media Request',
+          errorMessage: e.message,
+          requestId: this.id,
+          mediaId: this.media.id,
+        });
+      });
 
       if (this.isAutoRequest) {
         MediaRequest.sendNotification(
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        );
+        ).catch((e) => {
+          logger.error('Failed to send notification', {
+            label: 'Media Request',
+            errorMessage: e.message,
+            requestId: this.id,
+            mediaId: this.media.id,
+          });
+        });
       }
     }
   }
@@ -686,7 +704,14 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AVAILABLE
-        );
+        ).catch((e) => {
+          logger.error('Failed to send notification', {
+            label: 'Media Request',
+            errorMessage: e.message,
+            requestId: this.id,
+            mediaId: this.media.id,
+          });
+        });
         return;
       }
 
@@ -698,7 +723,14 @@ export class MediaRequest {
             ? Notification.MEDIA_AUTO_APPROVED
             : Notification.MEDIA_APPROVED
           : Notification.MEDIA_DECLINED
-      );
+      ).catch((e) => {
+        logger.error('Failed to send notification', {
+          label: 'Media Request',
+          errorMessage: e.message,
+          requestId: this.id,
+          mediaId: this.media.id,
+        });
+      });
 
       if (
         this.status === MediaRequestStatus.APPROVED &&
@@ -709,7 +741,14 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        );
+        ).catch((e) => {
+          logger.error('Failed to send notification', {
+            label: 'Media Request',
+            errorMessage: e.message,
+            requestId: this.id,
+            mediaId: this.media.id,
+          });
+        });
       }
     }
   }
@@ -717,7 +756,7 @@ export class MediaRequest {
   @AfterInsert()
   public async autoapprovalNotification(): Promise<void> {
     if (this.status === MediaRequestStatus.APPROVED) {
-      this.notifyApprovedOrDeclined(true);
+      await this.notifyApprovedOrDeclined(true);
     }
   }
 
