@@ -68,7 +68,7 @@ const BlocklistModal = ({
           setData(response.data);
         }
       })
-      .catch((err: unknown) => {
+      .catch((err) => {
         if (isMounted) {
           setError(err);
           addToast(intl.formatMessage(globalMessages.blocklistError), {
