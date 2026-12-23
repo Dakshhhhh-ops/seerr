@@ -113,8 +113,11 @@ const IssueList = () => {
                       ? { userId: router.query.userId }
                       : {},
                   })
-                  .catch(() => {
-                    // Handled error
+                  .then(() => {
+                    // Success handling
+                  })
+                  .catch((err: Error) => {
+                    console.error('Error navigating:', err);
                   });
               }}
               value={currentFilter}
@@ -147,8 +150,11 @@ const IssueList = () => {
                       ? { userId: router.query.userId }
                       : {},
                   })
-                  .catch(() => {
-                    // Handled error
+                  .then(() => {
+                    // Success handling
+                  })
+                  .catch((err: Error) => {
+                    console.error('Error navigating:', err);
                   });
               }}
               value={currentSort}
