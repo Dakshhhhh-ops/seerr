@@ -107,7 +107,16 @@ export class IssueSubscriber implements EntitySubscriberInterface<Issue> {
       return;
     }
 
-    this.sendIssueNotification(event.entity, Notification.ISSUE_CREATED);
+    const entity = event.entity;
+    this.sendIssueNotification(entity, Notification.ISSUE_CREATED).catch(
+      (e) => {
+        logger.error('Something went wrong sending issue notification(s)', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      }
+    );
   }
 
   public beforeUpdate(event: UpdateEvent<Issue>): void {
@@ -115,22 +124,35 @@ export class IssueSubscriber implements EntitySubscriberInterface<Issue> {
       return;
     }
 
+    const entity = event.entity;
     if (
-      event.entity.status === IssueStatus.RESOLVED &&
+      entity.status === IssueStatus.RESOLVED &&
       event.databaseEntity.status !== IssueStatus.RESOLVED
     ) {
       this.sendIssueNotification(
-        event.entity as Issue,
+        entity as Issue,
         Notification.ISSUE_RESOLVED
-      );
+      ).catch((e) => {
+        logger.error('Something went wrong sending issue notification(s)', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      });
     } else if (
-      event.entity.status === IssueStatus.OPEN &&
+      entity.status === IssueStatus.OPEN &&
       event.databaseEntity.status !== IssueStatus.OPEN
     ) {
       this.sendIssueNotification(
-        event.entity as Issue,
+        entity as Issue,
         Notification.ISSUE_REOPENED
-      );
+      ).catch((e) => {
+        logger.error('Something went wrong sending issue notification(s)', {
+          label: 'Notifications',
+          errorMessage: e.message,
+          issueId: entity.id,
+        });
+      });
     }
   }
 }
