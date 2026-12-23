@@ -637,32 +637,14 @@ export class MediaRequest {
         return;
       }
 
-      MediaRequest.sendNotification(
-        this,
-        media,
-        Notification.MEDIA_PENDING
-      ).catch((err) => {
-        logger.error('Something went wrong sending media notification(s)', {
-          label: 'Notifications',
-          errorMessage: err.message,
-          requestId: this.id,
-          mediaId: this.media.id,
-        });
-      });
+      MediaRequest.sendNotification(this, media, Notification.MEDIA_PENDING);
 
       if (this.isAutoRequest) {
         MediaRequest.sendNotification(
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        ).catch((err) => {
-          logger.error('Something went wrong sending media notification(s)', {
-            label: 'Notifications',
-            errorMessage: err.message,
-            requestId: this.id,
-            mediaId: this.media.id,
-          });
-        });
+        );
       }
     }
   }
@@ -704,14 +686,7 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AVAILABLE
-        ).catch((err) => {
-          logger.error('Something went wrong sending media notification(s)', {
-            label: 'Notifications',
-            errorMessage: err.message,
-            requestId: this.id,
-            mediaId: this.media.id,
-          });
-        });
+        );
         return;
       }
 
@@ -723,14 +698,7 @@ export class MediaRequest {
             ? Notification.MEDIA_AUTO_APPROVED
             : Notification.MEDIA_APPROVED
           : Notification.MEDIA_DECLINED
-      ).catch((err) => {
-        logger.error('Something went wrong sending media notification(s)', {
-          label: 'Notifications',
-          errorMessage: err.message,
-          requestId: this.id,
-          mediaId: this.media.id,
-        });
-      });
+      );
 
       if (
         this.status === MediaRequestStatus.APPROVED &&
@@ -741,14 +709,7 @@ export class MediaRequest {
           this,
           media,
           Notification.MEDIA_AUTO_REQUESTED
-        ).catch((err) => {
-          logger.error('Something went wrong sending media notification(s)', {
-            label: 'Notifications',
-            errorMessage: err.message,
-            requestId: this.id,
-            mediaId: this.media.id,
-          });
-        });
+        );
       }
     }
   }
@@ -756,14 +717,7 @@ export class MediaRequest {
   @AfterInsert()
   public async autoapprovalNotification(): Promise<void> {
     if (this.status === MediaRequestStatus.APPROVED) {
-      this.notifyApprovedOrDeclined(true).catch((err) => {
-        logger.error('Something went wrong sending media notification(s)', {
-          label: 'Notifications',
-          errorMessage: err.message,
-          requestId: this.id,
-          mediaId: this.media.id,
-        });
-      });
+      this.notifyApprovedOrDeclined(true);
     }
   }
 
