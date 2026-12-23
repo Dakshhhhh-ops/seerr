@@ -97,9 +97,7 @@ const Blocklist = () => {
     // Remove the "page" query param from the URL
     // so that the "skip" query param on line 62 is empty
     // and the search returns results without skipping items
-    if (router.query.page) {
-      router.replace(router.basePath).catch(() => {});
-    }
+    if (router.query.page) router.replace(router.basePath);
 
     setSearchFilter(e.target.value as string);
   };
@@ -123,14 +121,12 @@ const Blocklist = () => {
               name="filter"
               onChange={(e) => {
                 setCurrentFilter(e.target.value as Filter);
-                router
-                  .push({
-                    pathname: router.pathname,
-                    query: router.query.userId
-                      ? { userId: router.query.userId }
-                      : {},
-                  })
-                  .catch(() => {});
+                router.push({
+                  pathname: router.pathname,
+                  query: router.query.userId
+                    ? { userId: router.query.userId }
+                    : {},
+                });
               }}
               value={currentFilter}
               className="rounded-r-only"
