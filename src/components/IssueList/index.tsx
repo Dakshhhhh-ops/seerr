@@ -113,12 +113,7 @@ const IssueList = () => {
                       ? { userId: router.query.userId }
                       : {},
                   })
-                  .then(() => {
-                    // Success handling
-                  })
-                  .catch((err) => {
-                    console.error(err);
-                  });
+                  .catch((err) => console.error(err));
               }}
               value={currentFilter}
               className="rounded-r-only"
@@ -150,12 +145,7 @@ const IssueList = () => {
                       ? { userId: router.query.userId }
                       : {},
                   })
-                  .then(() => {
-                    // Success handling
-                  })
-                  .catch((err) => {
-                    console.error(err);
-                  });
+                  .catch((err) => console.error(err));
               }}
               value={currentSort}
               className="rounded-r-only"
