@@ -256,7 +256,11 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     if (entity.status !== MediaRequestStatus.FAILED) {
       entity.status = MediaRequestStatus.FAILED;
       await manager.getRepository(MediaRequest).save(entity);
-      MediaRequest.sendNotification(entity, media, Notification.MEDIA_FAILED);
+      await MediaRequest.sendNotification(
+        entity,
+        media,
+        Notification.MEDIA_FAILED
+      );
     }
     return false;
   }
@@ -514,7 +518,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
               }
             );
 
-            MediaRequest.sendNotification(
+            await MediaRequest.sendNotification(
               entity,
               media,
               Notification.MEDIA_FAILED
@@ -554,7 +558,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
             }
           );
 
-          MediaRequest.sendNotification(
+          await MediaRequest.sendNotification(
             entity,
             media,
             Notification.MEDIA_FAILED
@@ -867,7 +871,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
               }
             );
 
-            MediaRequest.sendNotification(
+            await MediaRequest.sendNotification(
               entity,
               media,
               Notification.MEDIA_FAILED
@@ -908,7 +912,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
             }
           );
 
-          MediaRequest.sendNotification(
+          await MediaRequest.sendNotification(
             entity,
             media,
             Notification.MEDIA_FAILED

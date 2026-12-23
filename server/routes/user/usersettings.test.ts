@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import JellyfinAPI from '@server/api/jellyfin';
+import PlexTvAPI from '@server/api/plextv';
 import { MediaServerType } from '@server/constants/server';
 import { UserType, maskedToken } from '@server/constants/user';
 import { getRepository } from '@server/datasource';
@@ -227,7 +228,7 @@ describe('POST /user/:id/settings/main', () => {
 describe('POST /user/:id/settings/password', () => {
   async function passwordUnchanged(userId: number) {
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: { id: true, password: true },
       where: { id: userId },
     });
     return user.passwordMatch('test1234');
@@ -269,7 +270,7 @@ describe('POST /user/:id/settings/password', () => {
     assert.strictEqual(demote.status, 403);
     assert.strictEqual(reset.status, 403);
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: { id: true, password: true },
       where: { id: otherAdmin.id },
     });
     assert.ok(!user.password);
@@ -289,9 +290,77 @@ describe('POST /user/:id/settings/password', () => {
     assert.strictEqual(demote.status, 200);
     assert.strictEqual(reset.status, 204);
     const user = await getRepository(User).findOneOrFail({
-      select: ['id', 'password'],
+      select: { id: true, password: true },
       where: { id: otherAdmin.id },
     });
     assert.ok(await user.passwordMatch('reset12345'));
+  });
+
+  it('gets password status and exercises select with object form', async () => {
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+    const res = await agent.get(`/user/${userId}/settings/password`);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.hasPassword, true);
+  });
+});
+
+describe('POST /user/:id/settings/linked-accounts/plex', () => {
+  it('prevents linking an already linked Plex account', async () => {
+    configureJellyfin();
+    const settings = getSettings();
+    settings.main.mediaServerType = MediaServerType.PLEX;
+
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+    const user = await getRepository(User).findOneOrFail({
+      where: { id: userId },
+    });
+    user.plexId = 123;
+    await getRepository(User).save(user);
+
+    const plextvMock = mock.method(
+      PlexTvAPI.prototype,
+      'getUser',
+      async () => ({
+        id: 123,
+        username: 'plexuser',
+        email: 'demo@seerr.dev',
+        authToken: 'token123',
+      })
+    );
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/plex`)
+      .send({ authToken: 'token123' });
+
+    plextvMock.mock.restore();
+    assert.strictEqual(res.status, 422);
+  });
+});
+
+describe('POST /user/:id/settings/linked-accounts/jellyfin', () => {
+  it('prevents linking an already linked Jellyfin username or userId', async () => {
+    configureJellyfin();
+    const { agent, userId } = await loginAs('demo@seerr.dev', 'test1234');
+    const user = await getRepository(User).findOneOrFail({
+      where: { id: userId },
+    });
+    user.jellyfinUsername = 'jfuser';
+    await getRepository(User).save(user);
+
+    const loginMock = mock.method(JellyfinAPI.prototype, 'login', async () => ({
+      User: {
+        Id: 'jf-id-456',
+        Name: 'jfuser',
+        ServerId: 'server-1',
+      },
+      AccessToken: 'token-abc',
+    }));
+
+    const res = await agent
+      .post(`/user/${userId}/settings/linked-accounts/jellyfin`)
+      .send({ username: 'jfuser', password: 'password' });
+
+    loginMock.mock.restore();
+    assert.strictEqual(res.status, 422);
   });
 });

@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
-async function getFiles(dir: string): Promise<string[]> {
+export async function getFiles(dir: string): Promise<string[]> {
   const dirents = await fs.readdir(dir, { withFileTypes: true });
   const files = await Promise.all(
     dirents.map((dirent) => {
@@ -12,7 +12,7 @@ async function getFiles(dir: string): Promise<string[]> {
   return Array.prototype.concat(...files);
 }
 
-async function extractMessages(
+export async function extractMessages(
   filePath: string
 ): Promise<{ namespace: string; messages: Record<string, string> } | null> {
   const content = await fs.readFile(filePath, 'utf8');
@@ -41,7 +41,7 @@ async function extractMessages(
   return null;
 }
 
-async function processMessages(dir: string): Promise<string> {
+export async function processMessages(dir: string): Promise<string> {
   const files = await getFiles(dir);
   const tsFiles = files.filter((f) => /\.tsx?$/.test(f));
   const extractedMessagesGroups = await Promise.all(
@@ -76,29 +76,38 @@ async function processMessages(dir: string): Promise<string> {
 
   messagesByNamespace.sort((a, b) => {
     if (!a || !b) return 0;
-    if (
-      a.namespace.startsWith(b.namespace) ||
-      b.namespace.startsWith(a.namespace)
-    ) {
-      const aLevel = a.namespace.match(/\./g)?.length || 0;
-      const bLevel = b.namespace.match(/\./g)?.length || 0;
-      return bLevel - aLevel;
+    const aNs = a.namespace;
+    const bNs = b.namespace;
+    if (aNs.startsWith(bNs) || bNs.startsWith(aNs)) {
+      const aLevel = aNs.match(/\./g)?.length || 0;
+      const bLevel = bNs.match(/\./g)?.length || 0;
+      if (aLevel !== bLevel) {
+        return bLevel - aLevel;
+      }
     }
-    return a.namespace.localeCompare(b.namespace);
+    return aNs.localeCompare(bNs);
   });
 
   const result: Record<string, string> = {};
   for (const extractedMessages of messagesByNamespace) {
     const { namespace, messages } = extractedMessages;
-    for (const key of Object.keys(messages).sort()) {
+    for (const key of Object.keys(messages).sort((a, b) =>
+      a.localeCompare(b)
+    )) {
       result[`${namespace}.${key}`] = messages[key];
     }
   }
 
-  return JSON.stringify(result, Object.keys(result).sort(), '  ') + '\n';
+  return (
+    JSON.stringify(
+      result,
+      Object.keys(result).sort((a, b) => a.localeCompare(b)),
+      '  '
+    ) + '\n'
+  );
 }
 
-async function saveMessages() {
+export async function saveMessages() {
   const targets = [
     { dir: './src/', output: './src/i18n/locale/en.json' },
     { dir: './server/', output: './server/i18n/locale/en.json' },
@@ -110,6 +119,10 @@ async function saveMessages() {
   }
 }
 
-saveMessages();
+if (process.env.NODE_ENV !== 'test') {
+  saveMessages().catch((error) => {
+    console.error('Failed to save messages:', error);
+  });
+}
 
 export {};

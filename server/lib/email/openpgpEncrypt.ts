@@ -37,7 +37,22 @@ class PGPEncryptor extends Transform {
   };
 
   // Actually do stuff
-  _flush = async (callback: TransformCallback): Promise<void> => {
+  _flush = (callback: TransformCallback): void => {
+    this._flushAsync(callback).catch((e) => {
+      logger.error(
+        'Something went wrong while encrypting email message with OpenPGP. Sending email without encryption',
+        {
+          label: 'Notifications',
+          errorMessage: e.message,
+        }
+      );
+
+      this.push(Buffer.concat(this._messageChunks, this._messageLength));
+      callback();
+    });
+  };
+
+  private _flushAsync = async (callback: TransformCallback): Promise<void> => {
     const message = Buffer.concat(this._messageChunks, this._messageLength);
 
     try {

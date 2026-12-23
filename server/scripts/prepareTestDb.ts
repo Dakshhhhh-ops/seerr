@@ -2,6 +2,8 @@ import { seedTestDb } from '@server/utils/seedTestDb';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
+import logger from '@server/logger';
+
 const prepareDb = async () => {
   // Copy over test settings.json
   copyFileSync(
@@ -16,4 +18,9 @@ const prepareDb = async () => {
   });
 };
 
-prepareDb();
+prepareDb().catch((err) => {
+  logger.error('Failed to prepare test database', {
+    errorMessage: err.message,
+  });
+  process.exit(1);
+});

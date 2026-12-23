@@ -293,7 +293,12 @@ settingsRoutes.post('/plex/sync', (req, res) => {
   if (req.body.cancel) {
     plexFullScanner.cancel();
   } else if (req.body.start) {
-    plexFullScanner.run();
+    plexFullScanner.run().catch((e) => {
+      logger.error('Something went wrong starting Plex sync', {
+        label: 'API',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(plexFullScanner.status());
 });
@@ -489,7 +494,12 @@ settingsRoutes.post('/jellyfin/sync', (req, res) => {
   if (req.body.cancel) {
     jellyfinFullScanner.cancel();
   } else if (req.body.start) {
-    jellyfinFullScanner.run();
+    jellyfinFullScanner.run().catch((e) => {
+      logger.error('Something went wrong starting Jellyfin sync', {
+        label: 'API',
+        errorMessage: e.message,
+      });
+    });
   }
   return res.status(200).json(jellyfinFullScanner.status());
 });
