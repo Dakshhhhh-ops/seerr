@@ -277,7 +277,7 @@ const DiscoverSliderEdit = ({
                 buttonType="danger"
                 buttonSize="sm"
                 onClick={() => {
-                  deleteSlider();
+                  deleteSlider().catch(() => {});
                 }}
               >
                 <XMarkIcon />
