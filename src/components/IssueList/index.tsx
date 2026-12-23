@@ -106,12 +106,14 @@ const IssueList = () => {
               name="filter"
               onChange={(e) => {
                 setCurrentFilter(e.target.value as Filter);
-                router.push({
-                  pathname: router.pathname,
-                  query: router.query.userId
-                    ? { userId: router.query.userId }
-                    : {},
-                });
+                router
+                  .push({
+                    pathname: router.pathname,
+                    query: router.query.userId
+                      ? { userId: router.query.userId }
+                      : {},
+                  })
+                  .catch((err) => console.error(err));
               }}
               value={currentFilter}
               className="rounded-r-only"
@@ -136,12 +138,14 @@ const IssueList = () => {
               name="sort"
               onChange={(e) => {
                 setCurrentSort(e.target.value as Sort);
-                router.push({
-                  pathname: router.pathname,
-                  query: router.query.userId
-                    ? { userId: router.query.userId }
-                    : {},
-                });
+                router
+                  .push({
+                    pathname: router.pathname,
+                    query: router.query.userId
+                      ? { userId: router.query.userId }
+                      : {},
+                  })
+                  .catch((err) => console.error(err));
               }}
               value={currentSort}
               className="rounded-r-only"
