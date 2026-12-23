@@ -98,10 +98,7 @@ const Blocklist = () => {
     // so that the "skip" query param on line 62 is empty
     // and the search returns results without skipping items
     if (router.query.page) {
-      router.replace(router.basePath).then(
-        () => {},
-        () => {}
-      );
+      router.replace(router.basePath).catch(() => {});
     }
 
     setSearchFilter(e.target.value as string);
@@ -133,10 +130,7 @@ const Blocklist = () => {
                       ? { userId: router.query.userId }
                       : {},
                   })
-                  .then(
-                    () => {},
-                    () => {}
-                  );
+                  .catch(() => {});
               }}
               value={currentFilter}
               className="rounded-r-only"
