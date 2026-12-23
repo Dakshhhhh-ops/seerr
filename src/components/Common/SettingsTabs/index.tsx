@@ -86,10 +86,10 @@ const SettingsTabs = ({
         <select
           id="tabs"
           onChange={(e) => {
-            router.push(e.target.value);
+            router.push(e.target.value).catch(() => {});
           }}
           onBlur={(e) => {
-            router.push(e.target.value);
+            router.push(e.target.value).catch(() => {});
           }}
           defaultValue={
             settingsRoutes.find((route) => !!router.pathname.match(route.regex))
