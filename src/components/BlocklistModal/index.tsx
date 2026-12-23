@@ -58,17 +58,15 @@ const BlocklistModal = ({
 
   useEffect(() => {
     let isMounted = true;
-    if (!show) {
-      return;
-    }
-    axios
-      .get(`/api/v1/${type}/${tmdbId}`)
-      .then((response) => {
+    const fetchData = async () => {
+      if (!show) return;
+      try {
+        setError(null);
+        const response = await axios.get(`/api/v1/${type}/${tmdbId}`);
         if (isMounted) {
           setData(response.data);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (isMounted) {
           setError(err);
           addToast(intl.formatMessage(globalMessages.blocklistError), {
@@ -76,7 +74,9 @@ const BlocklistModal = ({
             autoDismiss: true,
           });
         }
-      });
+      }
+    };
+    fetchData();
     return () => {
       isMounted = false;
     };
