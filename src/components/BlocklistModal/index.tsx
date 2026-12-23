@@ -1,5 +1,4 @@
 import Modal from '@app/components/Common/Modal';
-import useToasts from '@app/hooks/useToasts';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
 import { Transition } from '@headlessui/react';
@@ -50,37 +49,23 @@ const BlocklistModal = ({
   isUpdating,
 }: BlocklistModalProps) => {
   const intl = useIntl();
-  const { addToast } = useToasts();
   const [data, setData] = useState<
     TvDetails | MovieDetails | Collection | null
   >(null);
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    let isMounted = true;
-    const fetchData = async () => {
+    (async () => {
       if (!show) return;
       try {
         setError(null);
         const response = await axios.get(`/api/v1/${type}/${tmdbId}`);
-        if (isMounted) {
-          setData(response.data);
-        }
+        setData(response.data);
       } catch (err) {
-        if (isMounted) {
-          setError(err);
-          addToast(intl.formatMessage(globalMessages.blocklistError), {
-            appearance: 'error',
-            autoDismiss: true,
-          });
-        }
+        setError(err);
       }
-    };
-    fetchData();
-    return () => {
-      isMounted = false;
-    };
-  }, [show, tmdbId, type, addToast, intl]);
+    })();
+  }, [show, tmdbId, type]);
 
   return (
     <Transition
